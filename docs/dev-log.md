@@ -4,6 +4,30 @@ Every step taken on Taleem, newest first. Each entry says **what** was done, **w
 
 ---
 
+## 2026-12-21 — Step 8: PRD for Taleem v1 (John, product manager)
+
+**Why:** The brief says why and for whom; the architect and product owner need the contract the epics build under: outcomes, rules nobody may break, shared data, and how the work splits.
+
+**What changed**
+- Created the BMAD initiative **`initiative-taleem-v1`** ([docs/initiative-taleem-v1/](initiative-taleem-v1/initiative-taleem-v1.md)) and made it active (`_bmad/custom/config.user.toml`, personal and git-ignored).
+- Wrote the [PRD](initiative-taleem-v1/prd-taleem-v1/prd-taleem-v1.md) with John (`bmad-agent-pm`) on BMAD's **Initiative PRD** template, and an [epics PDF](initiative-taleem-v1/prd-taleem-v1/taleem-v1-epics.pdf).
+- Decisions made in the session:
+  - **Six epics:** E01 Accounts, E02 Teacher profiles and search, E03 Course publishing, E04 Learning, E05 Subscriptions and payments (including monthly payouts and payment support), E06 Teacher approval and moderation.
+  - **Build order:** teacher side first (E01 → E02 → E03 → E06), then E05 → E04. First epic: E01.
+  - **Plans:** each teacher chooses whether a subscription covers one course or all of their courses.
+  - **Languages:** Arabic and English from the start.
+  - **Sign-up:** phone number verified by SMS. **Teacher approval:** ID check and a sample lesson.
+  - **Money:** teacher gets 70% of the full price (Taleem's 30% covers provider fees), paid monthly.
+  - **Privacy:** students can opt out of being shown to teachers who see profile viewers.
+  - **OKRs** judged by investors at the end of the first exam season: teachers publishing (20 / 50 / 150), paying students (500 / 2,000 / 10,000), teachers out-earning a school contract (30% / 50% / 80%), renewal (40% / 60% / 75%), lessons that play (95% / 98% / 99.5%).
+  - **Never:** ad-funded free videos, selling student data, payments outside Taleem, live-class tools.
+  - **Team:** one developer with AI agents; no launch date.
+- 12 invariants (INV-1..12), 10 shared nouns, 3 outside systems (payment provider, media service, SMS), 4 journeys, 8 capabilities, 8 open decisions with owners.
+
+**Checked:** BMAD spec lint: 0 findings. An independent fresh-reader review found the original build order impossible (admin epic held payouts, which need payments); fixed by moving payouts and payment support into E05 and making E06 approval and moderation. Also aligned OKR epic lists, restored basic student profiles and search by teacher/course from the brief, and added invariants for hidden unapproved teachers, fees from Taleem's share, and content ownership.
+
+---
+
 ## 2026-12-21 — Step 7: BMAD project setup and refined product brief (Mary, analyst)
 
 **Why:** The brief described *what* Taleem does but not *why*, *for whom*, or what success means. The next agent (John, the PM) needs that to write the PRD.

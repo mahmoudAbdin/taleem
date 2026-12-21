@@ -3,6 +3,7 @@
 | Document | What it covers |
 |---|---|
 | [project-brief.md](project-brief.md) | Product brief: problem, users, v1 scope, success criteria, open questions |
+| [initiative-taleem-v1/](initiative-taleem-v1/prd-taleem-v1/prd-taleem-v1.md) | **Taleem v1 PRD**: OKRs, rules, epics and build order ([epics PDF](initiative-taleem-v1/prd-taleem-v1/taleem-v1-epics.pdf)) |
 | [dev-log.md](dev-log.md) | Every step taken on the project, in order, with the commands used |
 | [decisions/](decisions/) | Architecture Decision Records (ADRs): one file per decision and why |
 | [architecture/api-conventions.md](architecture/api-conventions.md) | URL, versioning, auth and contract rules for the API (web and mobile clients) |
