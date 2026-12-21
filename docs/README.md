@@ -1,0 +1,18 @@
+# Taleem documentation
+
+| Document | What it covers |
+|---|---|
+| [project-brief.md](project-brief.md) | The product idea, users, features and open questions |
+| [dev-log.md](dev-log.md) | Every step taken on the project, in order, with the commands used |
+| [decisions/](decisions/) | Architecture Decision Records (ADRs): one file per decision and why |
+| [architecture/api-conventions.md](architecture/api-conventions.md) | URL, versioning, auth and contract rules for the API (web and mobile clients) |
+| [guides/docker.md](guides/docker.md) | Running, building and troubleshooting the Docker setup |
+| [guides/bmad.md](guides/bmad.md) | Using the BMAD Method agents to plan and build features |
+
+BMAD planning outputs (PRD, architecture, epics, stories) will also be saved under `docs/` as they are produced.
+
+## How to keep the docs current
+
+1. Every change adds an entry at the top of [dev-log.md](dev-log.md).
+2. A choice between real alternatives gets a new ADR in [decisions/](decisions/) (copy the format of an existing one, next number).
+3. If a change affects how to run, build or call something, update the matching guide or convention page in the same commit.

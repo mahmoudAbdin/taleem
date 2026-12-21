@@ -6,6 +6,11 @@
 
 An online courses platform where **school and university teachers** publish their own courses and sell access through subscriptions. It mixes **LinkedIn** (professional profiles, discovering people) with **Coursera** (structured online courses).
 
+## Platforms
+
+- **Web** first (`apps/web`).
+- **Mobile app** (iOS and Android) later. The API is built for both from day one: see [API conventions](architecture/api-conventions.md).
+
 ## Users
 
 | Role | What they do |
@@ -37,13 +42,17 @@ An online courses platform where **school and university teachers** publish thei
 - Video/audio hosting: own storage (S3-compatible + streaming) or a managed service (Mux, Cloudflare Stream, Bunny)?
 - Teacher verification (prove they are a real teacher)?
 - Social features later: following teachers, reviews/ratings, comments, certificates?
+- Mobile: native (Swift/Kotlin) or cross-platform (React Native/Expo, Flutter)? Offline downloads of lessons?
+- Mobile payments: app store in-app purchases, or subscribe on the web only?
 
 ## Tech stack
 
 | Layer | Choice |
 |---|---|
-| Method | BMAD Method (installed in `.claude/`, say `bmad` in Claude Code) |
+| Method | BMAD Method (`.claude/skills/`, say `bmad` in Claude Code) |
 | Backend | NestJS — `apps/api` |
 | Frontend | Next.js (App Router, TypeScript, Tailwind) — `apps/web` |
+| Mobile (future) | To decide, as `apps/mobile` |
 | Repo | npm workspaces monorepo |
+| Runtime | Docker (`docker-compose.yml`, `docker-compose.dev.yml`) |
 | To decide | Database (likely PostgreSQL + Prisma/TypeORM), media storage, payments, auth approach |
