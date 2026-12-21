@@ -1,0 +1,9 @@
+[core]
+project_name = "Taleem"
+output_folder = "{project-root}/docs"
+
+[modules.core-tools]
+design_system = ""
+
+[modules.method]
+repo_topology = "monorepo"

@@ -2,7 +2,7 @@
 
 | Document | What it covers |
 |---|---|
-| [project-brief.md](project-brief.md) | The product idea, users, features and open questions |
+| [project-brief.md](project-brief.md) | Product brief: problem, users, v1 scope, success criteria, open questions |
 | [dev-log.md](dev-log.md) | Every step taken on the project, in order, with the commands used |
 | [decisions/](decisions/) | Architecture Decision Records (ADRs): one file per decision and why |
 | [architecture/api-conventions.md](architecture/api-conventions.md) | URL, versioning, auth and contract rules for the API (web and mobile clients) |

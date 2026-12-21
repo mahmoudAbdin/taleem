@@ -4,6 +4,32 @@ Every step taken on Taleem, newest first. Each entry says **what** was done, **w
 
 ---
 
+## 2026-12-21 — Step 7: BMAD project setup and refined product brief (Mary, analyst)
+
+**Why:** The brief described *what* Taleem does but not *why*, *for whom*, or what success means. The next agent (John, the PM) needs that to write the PRD.
+
+**What changed**
+- Ran BMAD project setup: created `_bmad/` (shared scripts and `config.toml`). Answers: project name `Taleem`, output folder `docs/` (instead of `_bmad-output/`), no design system yet, repo topology `monorepo`. Personal state files (`*.user.toml`) are git-ignored.
+- Rewrote [project-brief.md](project-brief.md) with Mary (`bmad-agent-analyst`) using BMAD's **Product Brief** template. Decisions made in the session:
+  - **Market:** Sudan, aiming to become the national learning platform.
+  - **First users:** Sudan Certificate students and their subject teachers; other levels and university later.
+  - **Business model:** 30% platform commission on every subscription.
+  - **Payments:** local Sudanese payment providers (which ones: open).
+  - **Today's alternative:** teachers sell paid courses through contracts with individual schools, not free content on YouTube.
+  - **Constraint:** unreliable, expensive internet, so audio and low-data playback come first; offline downloads later.
+  - **Later features:** paid online exams, printed books delivery, offline practice assignments, Teacher Premium, mobile app.
+  - **Success (first exam season):** 50 teachers with full courses, 2,000 paying students, teachers earning more than a school contract.
+  - **Stage:** self-funded; funding later.
+
+**Commands**
+```powershell
+uv run --no-cache .claude/skills/bmad/scripts/setup.py --project-root . --skill .claude/skills/bmad --root .claude/skills --module-answers <answers.toml>
+```
+
+**Checked:** brief has no open sections or placeholders; two assumptions (war impact, parents paying) and the open questions are listed for the PM.
+
+---
+
 ## 2026-12-21 — Step 6: Documentation set and the "document every step" rule
 
 **Why:** The project rule is that every step is documented, so anyone (person or AI agent) can see what was done, why, and how to repeat it.

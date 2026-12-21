@@ -13,6 +13,7 @@ Taleem/
 │   └── web/                 Next.js frontend (port 3000)
 ├── docs/                    All project documentation (start at docs/README.md)
 ├── .claude/skills/          BMAD Method agents (AI planning and development)
+├── _bmad/                   BMAD project config (output folder: docs/)
 ├── docker-compose.yml       Production-like stack
 ├── docker-compose.dev.yml   Development stack with hot reload
 └── package.json             npm workspaces root
