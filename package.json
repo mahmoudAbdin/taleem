@@ -1,0 +1,13 @@
+{
+  "name": "taleem",
+  "private": true,
+  "description": "Taleem (تعليم) — online courses platform where teachers publish courses and students subscribe",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run start:dev -w apps/api",
+    "dev:web": "npm run dev -w apps/web",
+    "build": "npm run build -w apps/api && npm run build -w apps/web"
+  }
+}
