@@ -83,6 +83,7 @@ function AdminHome({ lang, t }: PageTexts) {
           />
         </Form>
       </Section>
+      <Plays t={t} />
       <Section title={t.admin.waiting}>
         {result.data.items.length === 0 ? (
           <p>{t.admin.none}</p>
@@ -102,6 +103,30 @@ function AdminHome({ lang, t }: PageTexts) {
         )}
       </Section>
     </>
+  );
+}
+
+/** OKR-5: how many lesson plays start without error. */
+function Plays({ t }: { t: Dictionary }) {
+  const { result, reload } = useLoad<{ plays: number; fast: number; slow: number }>("/admin/play-reports");
+  const percent = (part: number, all: number) => String(Math.round((part / all) * 1000) / 10);
+  return (
+    <Section title={t.admin.playsTitle}>
+      {result.state === "loading" ? (
+        <p>{t.common.loading}</p>
+      ) : result.state === "error" ? (
+        <Problem error={result.error} t={t} retry={reload} />
+      ) : result.data.plays === 0 ? (
+        <p>{t.admin.playsNone}</p>
+      ) : (
+        <p>
+          {t.admin.plays
+            .replace("{ok}", percent(result.data.fast + result.data.slow, result.data.plays))
+            .replace("{n}", String(result.data.plays))
+            .replace("{fast}", percent(result.data.fast, result.data.plays))}
+        </p>
+      )}
+    </Section>
   );
 }
 

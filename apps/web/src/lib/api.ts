@@ -45,6 +45,32 @@ export interface Lesson {
   durationSeconds: number | null;
 }
 
+export interface LessonProgress {
+  lessonId: string;
+  seconds: number;
+  finished: boolean;
+}
+
+interface NextLesson {
+  lessonId: string;
+  title: string;
+  seconds: number;
+}
+
+/** Where I am in one course. */
+export interface CourseProgress {
+  lessons: LessonProgress[];
+  next: NextLesson | null;
+  opensPaid: boolean;
+}
+
+/** A course I started. */
+export interface Learning {
+  course: CourseCard;
+  finishedLessons: number;
+  next: NextLesson | null;
+}
+
 export interface CourseCard {
   id: string;
   title: string;
@@ -102,8 +128,8 @@ export class ApiError extends Error {
   }
 }
 
-/** Calls the Taleem API with this browser's session. Throws `ApiError`. */
-export async function api<T = void>(method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE", path: string, body?: object): Promise<T> {
+/** Calls the Taleem API with this browser's session. Throws `ApiError`. `keepalive`: also when the page is closing. */
+export async function api<T = void>(method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE", path: string, body?: object, { keepalive = false } = {}): Promise<T> {
   let response: Response;
   let text: string;
   try {
@@ -112,6 +138,7 @@ export async function api<T = void>(method: "GET" | "POST" | "PATCH" | "PUT" | "
       credentials: "include",
       headers: body && { "Content-Type": "application/json" },
       body: body && JSON.stringify(body),
+      keepalive,
       // Generous: connections in Sudan can be slow.
       signal: AbortSignal.timeout(45_000),
     });

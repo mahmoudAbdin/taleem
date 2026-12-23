@@ -12,6 +12,7 @@ import { env } from './config/env.js';
 import { CoursesModule } from './courses/courses.module.js';
 import { EmailsModule } from './emails/emails.module.js';
 import { HealthController } from './health/health.controller.js';
+import { LearningModule } from './learning/learning.module.js';
 import { LimitsModule } from './limits/limits.module.js';
 import { MaintenanceModule } from './maintenance/maintenance.module.js';
 import { FilesModule } from './files/files.module.js';
@@ -64,6 +65,7 @@ import { UsersModule } from './users/users.module.js';
     SubjectsModule,
     TeachersModule,
     CoursesModule,
+    LearningModule,
     MediaModule,
     MaintenanceModule,
   ],

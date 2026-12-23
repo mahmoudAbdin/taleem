@@ -110,7 +110,7 @@ Built on 2026-12-23, except bearer tokens (with the mobile app) and payout detai
 | Choose the email provider and domain name | Founder | Before E01 goes live |
 | Admin screens to suspend an account (the rule already works in the API's data) | Built in E06 | E06 |
 | New recovery codes, or a new authenticator app, for an admin who lost both. Until then, another admin or the server owner must help | Build in E06 | Before the second admin joins |
-| Limit on devices playing at once | Founder | E04 |
+| Limit on devices playing at once. Not built in E04: it only matters for paid lessons | Founder | E05 |
 
 ## Sources
 

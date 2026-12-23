@@ -231,7 +231,7 @@ export class CoursesService {
       throw new BadRequestException('Unknown subject');
   }
 
-  private card({ course, subject, teacher, counts }: CourseFound): CourseCard {
+  card({ course, subject, teacher, counts }: CourseFound): CourseCard {
     return {
       id: course.id,
       title: course.title,

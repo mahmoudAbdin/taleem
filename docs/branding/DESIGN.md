@@ -102,7 +102,9 @@ Flat. Separate areas with colour and thin lines, not shadows.
 - **Teacher photo:** a square with 4px corners, 72px in lists and 144px on the teacher's page. Without a photo: the first letter of the name on gold.
 - **Course picture:** 16 by 9. Without a picture: the subject's drawing in green on soft green.
 - **Course in a list:** a white block with the picture on top, then title, subject, teacher and number of lessons. The whole block is the link, as for teachers.
-- **Lesson in a list:** drawing (headphones or play), number and title, kind and length, then a label: gold for "free", soft green for subscribers. A free lesson opens its player below itself.
+- **Lesson in a list:** drawing (headphones or play), number and title, kind and length, then a label: gold for "free", soft green for subscribers. A free lesson opens its player below itself. Below the length: "stopped at 12:30" in green, or a check mark and "finished".
+- **Player:** the browser's own sound or video bar, then two quiet buttons side by side (back and forward 10 seconds), the choice of sound or video with its data per hour, and the speed. Messages (slow connection, finished) stand directly under the bar. While it loads, it keeps its height.
+- **Course I started:** a white block with a small picture, title, subject and teacher, a green progress bar with "finished lessons: 1 of 2" in words, and one button that continues.
 - **Progress of an upload:** a green bar 12px high on soft green, with the percentage and size in words below it.
 - **Choosing a file:** our own button in the page's language, never the browser's.
 - **Teacher in a list:** a white block with photo, name, subjects, experience and school. The whole block is the link; its border turns green under the mouse.

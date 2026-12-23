@@ -175,7 +175,7 @@ erDiagram
 
 ## Epic map
 
-**Build order:** the teacher side first, so teachers can build profiles, record and upload, and be approved before students arrive: **E01 → E02 → E03 → E06**, then **E05 → E04**. E02 delivers teacher profiles first and student search with it. **First epic: E01 Accounts.**
+**Build order:** the teacher side first, so teachers can build profiles, record and upload, and be approved before students arrive: **E01 → E02 → E03 → E06**, then **E05 → E04**. E02 delivers teacher profiles first and student search with it. **First epic: E01 Accounts.** The founder moved E04 before E06 and E05 (23 December 2026); paid lessons in E04 are finished with E05.
 
 ### E01: Accounts
 - **Owns:** CAP-1. Students and teachers sign up with an email address and password, and verify the email after sign-up. Admins join by invitation only and use two-step login.

@@ -75,7 +75,7 @@ async function CoursePage({ params }: Pick<Props, "params">) {
         </section>
         <section>
           <h2 className="mb-3 text-title font-bold">{t.courses.lessons}</h2>
-          <Lessons t={t} lessons={lessons} />
+          <Lessons key={course.id} lang={lang} t={t} courseId={course.id} teacher={teacher.name} lessons={lessons} />
           <p className="mt-4">
             <TextLink href={`/${lang}/courses`}>{t.courses.all}</TextLink>
           </p>

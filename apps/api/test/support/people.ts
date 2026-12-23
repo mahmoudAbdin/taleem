@@ -1,7 +1,9 @@
 import { eq } from 'drizzle-orm';
+import { InvitationsService } from '../../src/admin/invitations.service.js';
 import { users } from '../../src/database/schema.js';
 import { TeachersService } from '../../src/teachers/teachers.service.js';
 import type { Browser, TestApp } from './app.js';
+import { authenticatorCode } from './authenticator.js';
 
 let count = 0;
 /** A signed-in person with a verified email. */
@@ -42,4 +44,22 @@ export async function approve(
   await taleem.app
     .get(TeachersService, { strict: false })
     .review(teacher.id, { approve: true });
+}
+
+/** The first admin, signed in with both steps. */
+export async function joinAdmin(taleem: TestApp): Promise<Browser> {
+  const link = await taleem.app
+    .get(InvitationsService, { strict: false })
+    .inviteFirst('boss@example.com', 'en');
+  const browser = taleem.browser();
+  await browser.post('/admin/invitations/accept', {
+    token: decodeURIComponent(link.split('#token=')[1]),
+    name: 'Huda',
+    password: 'khartoum-bridge-evening-52',
+  });
+  const { body } = await browser.post('/auth/second-step/setup');
+  await browser.post('/auth/second-step/confirm', {
+    code: authenticatorCode((body as { secret: string }).secret),
+  });
+  return browser;
 }

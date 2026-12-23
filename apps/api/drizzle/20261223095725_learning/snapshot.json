@@ -1,0 +1,402 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "7e216987-8807-4197-b76a-3c6281c534ea",
+  "prevIds": [
+    "e2af005a-d496-4a5c-b2ce-b7ee40a66199"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "play_outcome"
+      ],
+      "writes": [
+        "s|enum|public.play_outcome",
+        "n|enum|public.play_outcome",
+        "e|enum|public.play_outcome",
+        "n|type|public.play_outcome"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "lesson_progress"
+      ],
+      "writes": [
+        "s|tbl|public.lesson_progress",
+        "n|tbl|public.lesson_progress",
+        "e|tbl|public.lesson_progress",
+        "n|rel|public.lesson_progress",
+        "n|type|public.lesson_progress",
+        "n|rel|public.lesson_progress_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "play_counts"
+      ],
+      "writes": [
+        "s|tbl|public.play_counts",
+        "n|tbl|public.play_counts",
+        "e|tbl|public.play_counts",
+        "n|rel|public.play_counts",
+        "n|type|public.play_counts",
+        "n|rel|public.play_counts_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.play_outcome"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "lesson_progress",
+        "lesson_progress_lesson_id_idx"
+      ],
+      "writes": [
+        "s|idx|public.lesson_progress_lesson_id_idx",
+        "n|idx|public.lesson_progress_lesson_id_idx",
+        "e|idx|public.lesson_progress_lesson_id_idx",
+        "n|rel|public.lesson_progress_lesson_id_idx"
+      ],
+      "reads": [
+        "n|tbl|public.lesson_progress",
+        "n|sch|public",
+        "n|col|public.lesson_progress.lesson_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "lesson_progress"
+      ],
+      "writes": [
+        "s|fk|public.lesson_progress.lesson_progress_user_id_users_id_fkey",
+        "n|fk|public.lesson_progress.lesson_progress_user_id_users_id_fkey",
+        "e|fk|public.lesson_progress.lesson_progress_user_id_users_id_fkey",
+        "n|con|public.lesson_progress.lesson_progress_user_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.lesson_progress",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.lesson_progress.user_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "lesson_progress"
+      ],
+      "writes": [
+        "s|fk|public.lesson_progress.lesson_progress_lesson_id_lessons_id_fkey",
+        "n|fk|public.lesson_progress.lesson_progress_lesson_id_lessons_id_fkey",
+        "e|fk|public.lesson_progress.lesson_progress_lesson_id_lessons_id_fkey",
+        "n|con|public.lesson_progress.lesson_progress_lesson_id_lessons_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.lesson_progress",
+        "n|sch|public",
+        "n|tbl|public.lessons",
+        "n|sch|public",
+        "n|col|public.lesson_progress.lesson_id",
+        "n|col|public.lessons.id",
+        "e|uniqueness|public.lessons.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "lesson_progress",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "play_counts",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "play_outcome",
+        "values": [
+          "fast",
+          "slow",
+          "failed"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lesson_progress",
+        "name": "user_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lesson_progress",
+        "name": "lesson_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lesson_progress",
+        "name": "seconds",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lesson_progress",
+        "name": "finished",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lesson_progress",
+        "name": "updated_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "play_counts",
+        "name": "day",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "play_counts",
+        "name": "version",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "play_counts",
+        "name": "outcome",
+        "type": "play_outcome",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "play_counts",
+        "name": "plays",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lesson_progress",
+        "name": "lesson_progress_lesson_id_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "lesson_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lesson_progress",
+        "name": "lesson_progress_user_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "user_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lesson_progress",
+        "name": "lesson_progress_lesson_id_lessons_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "lesson_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "lessons",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "lesson_progress",
+        "name": "lesson_progress_pkey",
+        "columns": [
+          "user_id",
+          "lesson_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "play_counts",
+        "name": "play_counts_pkey",
+        "columns": [
+          "day",
+          "version",
+          "outcome"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

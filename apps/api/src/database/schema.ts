@@ -5,6 +5,7 @@ import {
   bigint,
   boolean,
   check,
+  date,
   index,
   integer,
   jsonb,
@@ -251,6 +252,44 @@ export const lessons = pgTable(
   (table) => [
     index('lessons_course_id_position_idx').on(table.courseId, table.position),
     index('lessons_state_updated_at_idx').on(table.state, table.updatedAt),
+  ],
+);
+
+/** Where a person is in a lesson. */
+export const lessonProgress = pgTable(
+  'lesson_progress',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    lessonId: uuid('lesson_id')
+      .notNull()
+      .references(() => lessons.id, { onDelete: 'cascade' }),
+    seconds: integer('seconds').notNull(),
+    // Stays true when a finished lesson is played again.
+    finished: boolean('finished').notNull(),
+    // Always set by the API: cursors need its milliseconds.
+    updatedAt: at('updated_at').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.lessonId] }),
+    index('lesson_progress_lesson_id_idx').on(table.lessonId),
+  ],
+);
+
+export const playOutcome = pgEnum('play_outcome', ['fast', 'slow', 'failed']);
+
+/** How lessons started playing, counted by day (OKR-5). Says nothing about who played what. */
+export const playCounts = pgTable(
+  'play_counts',
+  {
+    day: date('day', { mode: 'string' }).notNull(),
+    version: text('version').$type<LessonVersion>().notNull(),
+    outcome: playOutcome('outcome').notNull(),
+    plays: integer('plays').notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.day, table.version, table.outcome] }),
   ],
 );
 

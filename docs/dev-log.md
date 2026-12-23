@@ -4,6 +4,38 @@ Every step taken on Taleem, newest first. Each entry says **what** was done, **w
 
 ---
 
+## 2026-12-23 — Step 28: Learning (E04)
+
+**Why:** the founder asked for E04 next, before E06 and E05. A student plays lessons on a weak connection, sees their courses, and continues where they stopped.
+
+**What changed**
+- **Database:** tables `lesson_progress` and `play_counts`.
+- **API:** `/me/learning` (courses I started), `/me/learning/courses/:id` and `/me/learning/lessons/:id` (read and save my place), `/play-reports` (how a lesson started) and `/admin/play-reports` ([ADR 0015](decisions/0015-progress-and-play-counts.md)).
+- **Who may open paid lessons** is decided in one new class, `CourseAccess`, ready for subscriptions.
+- **Player:** continues at the saved place, remembers sound or video on this device, speed, 10 seconds back and forward, controls on the phone's lock screen, a button for the next lesson, a message with "sound only" when the connection is slow, and more patience before it gives up. It starts again by itself when the internet returns, and gets new links before the old ones end.
+- **Website:** "My courses" for students (`/account/learning`), finished lessons and "continue" on the course page, and how lessons start on the admin page. Arabic and English.
+
+**Not finished without E05:** "a paid lesson after subscribing", the second part of this epic's "done when". There are no subscriptions yet. "My courses" shows the courses a student started; subscribed courses join it in E05.
+
+**Commands**
+
+```powershell
+npm run db:generate -w apps/api -- --name learning
+```
+
+**Checked**
+- All 88 end-to-end tests (4 of them new) and 15 unit tests (4 new) pass. Types and lint are clean, and the API, worker and website production images build.
+- In the browser, with a sample student: play, skip, change speed, finish, next lesson, close and continue from "My courses". On phone size in Arabic, on desktop in English, and signed out.
+- Weak connection, imitated in the browser: held pieces (message, then it continued), an expired link, a link renewed while playing, and saving after the internet returned.
+
+**Not checked:** a real iPhone, a real slow connection, the lock screen on a real phone, and the new part of the admin page in the browser (its data is tested).
+
+**Problems found and fixed**
+- A pressed lesson did not start by itself in development, where React runs each closing step once at the start.
+- A lesson opened from "My courses" was below the visible part of the page. The page now moves to it.
+
+---
+
 ## 2026-12-23 — Step 27: Courses and lessons (E03)
 
 **Why:** the third epic. A teacher creates a course, uploads sound and video lessons, marks some as free and publishes it.

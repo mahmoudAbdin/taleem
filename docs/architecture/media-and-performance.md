@@ -80,7 +80,7 @@ How it was built, and what was measured: [ADR 0014](../decisions/0014-lesson-con
 
 **Expiry:** 2 hours. The player asks for a new link before then. After a subscription ends, access stops within 2 hours at most.
 
-**Player:** hls.js, or the built-in player on iPhones. It starts on audio only or the student's last choice, never jumps to a higher quality than they chose, and saves progress every 30 seconds and on pause. For audio, it loads the whole lesson ahead (14 MB an hour). For video, it loads about 2 minutes ahead, to avoid wasting data.
+**Player:** hls.js, or the built-in player on iPhones. It starts on audio only or the student's last choice, never jumps to a higher quality than they chose, and saves progress every 30 seconds and on pause ([ADR 0015](../decisions/0015-progress-and-play-counts.md)). For audio, it loads the whole lesson ahead (15 MB an hour). For video, it loads about 2 minutes ahead, to avoid wasting data.
 
 **Copying:** expiring links stop link sharing. They do not stop screen recording. Paid copy protection (DRM) is not proposed for v1.
 
@@ -211,7 +211,7 @@ The CDN carries the media traffic. The API only sees small requests, so one mode
 | E03, small | Course image uploads, with the same photo code. **Built** |
 | E03 | Upload in parts, queue, worker, four versions, lesson states. **Built**, tried on a local stand-in for R2, not on real buckets or real lessons |
 | E03, small | Signed links and a simple player, so free lessons and admin review work. **Built**; the delivery Worker is written but not deployed |
-| E04 | Full player: quality choice, load ahead, resume, playback reports |
+| E04 | Full player: quality choice, load ahead, resume, playback reports. **Built**, not tried on a real iPhone or a connection in Sudan |
 | E06 | ID document upload, admin viewing with a record of each view, automatic deletion |
 | Before launch | Load test at 2 times the expected peak; alerts on playback errors, queue wait and API speed |
 | Later | Offline downloads, more qualities, a second worker, database read copies: only when the measurements ask for it |

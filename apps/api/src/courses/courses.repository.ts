@@ -26,8 +26,8 @@ import type { CourseSearch, Page } from './course.schemas.js';
 export type CourseRow = typeof courses.$inferSelect;
 export type LessonRow = typeof lessons.$inferSelect;
 
-/** INV-7 and INV-10: the only courses students may ever see. */
-const visible = and(eq(courses.status, 'published'), visibleTeacher);
+/** INV-7 and INV-10: the only courses students may ever see. Needs the joins of `cards()`. */
+export const visible = and(eq(courses.status, 'published'), visibleTeacher);
 
 const ready = sql`filter (where ${lessons.state} = 'ready')`;
 const counts = {
@@ -66,6 +66,11 @@ export class CoursesRepository {
 
   async findVisible(id: string) {
     return (await this.cards(and(eq(courses.id, id), visible), 1)).at(0);
+  }
+
+  /** The ones of these that students can see now, in no special order. */
+  findAllVisible(ids: string[]) {
+    return this.cards(and(inArray(courses.id, ids), visible), ids.length);
   }
 
   ofTeacher(userId: string, { limit, cursor }: Page) {
@@ -139,6 +144,7 @@ export class CoursesRepository {
         subject: subjects,
         teacher: {
           id: teacherProfiles.id,
+          userId: users.id,
           name: users.name,
           status: teacherProfiles.status,
         },

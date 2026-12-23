@@ -28,6 +28,7 @@ import { LimitsService } from '../limits/limits.service.js';
 import { MediaQueue } from '../media/media-queue.js';
 import { mediaLink } from '../media/media-token.js';
 import type { User } from '../users/user.js';
+import { CourseAccess } from './course-access.js';
 import {
   type LessonChanges,
   type LessonFile,
@@ -58,6 +59,7 @@ export class LessonsService {
     private readonly courses: CoursesService,
     private readonly media: MediaQueue,
     private readonly limits: LimitsService,
+    private readonly access: CourseAccess,
   ) {}
 
   /** Adds a lesson at the end of the course and says how to send its file. */
@@ -219,10 +221,10 @@ export class LessonsService {
   }
 
   /**
-   * An expiring link to a lesson (INV-6): for its teacher and admins always, for everybody when it
-   * is a free lesson of a course they can see. Paid lessons open with a subscription (INV-3, E05).
+   * A lesson that this person may play now: its teacher and admins always, everybody when it is a
+   * free lesson of a course they can see, and paid lessons as `CourseAccess` says (INV-3).
    */
-  async play(user: User | null, id: string): Promise<Play> {
+  async playable(user: User | null, id: string) {
     const [found] = await this.db
       .select({
         lesson: lessons,
@@ -238,17 +240,23 @@ export class LessonsService {
       .where(eq(lessons.id, id));
     if (!found) throw new NotFoundException();
     const { lesson } = found;
-    const staff = user?.role === 'admin' || user?.id === found.ownerId;
+    const staff = this.access.isStaff(user, found.ownerId);
     const visible =
       found.status === 'published' &&
       found.teacher === 'approved' &&
       !found.suspendedAt;
     if (!staff && (!visible || lesson.state !== 'ready'))
       throw new NotFoundException();
-    if (!staff && !lesson.free)
+    if (!lesson.free && !this.access.opensPaid(user, found.ownerId))
       throw apiError(403, 'subscription_needed', 'This lesson is paid');
     if (lesson.state !== 'ready' || !lesson.mediaId)
       throw apiError(409, 'lesson_not_ready', 'Not ready yet');
+    return { ...lesson, mediaId: lesson.mediaId };
+  }
+
+  /** An expiring link to a lesson (INV-6). */
+  async play(user: User | null, id: string): Promise<Play> {
+    const lesson = await this.playable(user, id);
     const { base, expiresAt } = mediaLink(lesson.mediaId);
     const version = (name: 'light' | 'clear') =>
       lesson.versions.includes(name) ? `${base}/${name}.m3u8` : null;
