@@ -1,17 +1,36 @@
 "use client";
 
 import type Hls from "hls.js";
-import { type RefObject, useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+  type RefObject,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import type { Dictionary } from "@/i18n";
 import { api, ApiError, type Lesson, type LessonProgress } from "@/lib/api";
-import { chosenVersion, keepVersion, Place, reportPlay, type Version, VERSIONS } from "@/lib/playback";
+import {
+  chosenVersion,
+  keepVersion,
+  Place,
+  reportPlay,
+  type Version,
+  VERSIONS,
+} from "@/lib/playback";
 import { clock } from "./course";
+import { AudioControls } from "./audio-controls";
 import { Button, Notice, Select } from "./ui";
 
 type Links = Record<Version, string | null> & { expiresAt: string };
 
 /** Data per hour, from ADR 0014. */
-const MEGABYTES: Record<Version, string> = { audio: "15", light: "70", clear: "140–230" };
+const MEGABYTES: Record<Version, string> = {
+  audio: "15",
+  light: "70",
+  clear: "140–230",
+};
 /** How far ahead to load: a whole audio lesson costs little, video is loaded 2 minutes ahead. */
 const AHEAD = { audio: 6 * 3600, video: 120 };
 const SPEEDS = ["0.75", "1", "1.25", "1.5", "2"];
@@ -35,7 +54,15 @@ interface PlayerProps {
 }
 
 /** Plays one lesson: sound only at first, or the version chosen last on this device. */
-export function Player({ t, lesson, teacher, from = 0, autoplay = false, onSaved, next }: PlayerProps) {
+export function Player({
+  t,
+  lesson,
+  teacher,
+  from = 0,
+  autoplay = false,
+  onSaved,
+  next,
+}: PlayerProps) {
   const [links, setLinks] = useState<Links | null>(null);
   /** Rises when the player must start again with new links. */
   const [round, setRound] = useState(0);
@@ -64,7 +91,11 @@ export function Player({ t, lesson, teacher, from = 0, autoplay = false, onSaved
         (problem: unknown) => {
           setError(problem);
           // Not when the API says no, for example to a paid lesson.
-          if (problem instanceof ApiError && (problem.status === 0 || problem.status >= 500)) start.failed(chosenVersion());
+          if (
+            problem instanceof ApiError &&
+            (problem.status === 0 || problem.status >= 500)
+          )
+            start.failed(chosenVersion());
         },
       ),
     [lesson.id, start],
@@ -75,8 +106,15 @@ export function Player({ t, lesson, teacher, from = 0, autoplay = false, onSaved
   // hls.js takes new links while playing. iPhones can't, so they start again when the old ones end.
   useEffect(() => {
     if (!links || !("MediaSource" in window)) return;
-    const renew = () => void api<Links>("POST", `/lessons/${lesson.id}/play`).then(setLinks, () => undefined);
-    const timer = setTimeout(renew, Math.max(60_000, Date.parse(links.expiresAt) - Date.now() - RENEW_MS));
+    const renew = () =>
+      void api<Links>("POST", `/lessons/${lesson.id}/play`).then(
+        setLinks,
+        () => undefined,
+      );
+    const timer = setTimeout(
+      renew,
+      Math.max(60_000, Date.parse(links.expiresAt) - Date.now() - RENEW_MS),
+    );
     return () => clearTimeout(timer);
   }, [links, lesson.id]);
 
@@ -89,7 +127,10 @@ export function Player({ t, lesson, teacher, from = 0, autoplay = false, onSaved
   }, [broken, load]);
 
   if (broken) {
-    const text = error instanceof ApiError && error.code in t.errors ? t.errors[error.code as keyof typeof t.errors] : t.player.failed;
+    const text =
+      error instanceof ApiError && error.code in t.errors
+        ? t.errors[error.code as keyof typeof t.errors]
+        : t.player.failed;
     return (
       <div className="flex flex-col items-start gap-3">
         <Notice kind="error">{text}</Notice>
@@ -102,7 +143,10 @@ export function Player({ t, lesson, teacher, from = 0, autoplay = false, onSaved
   if (!links) return <PlayerLoading t={t} />;
   const versions = VERSIONS.filter((name) => links[name]);
   // A lesson without the wanted version plays the next smaller one.
-  const version = versions.findLast((name) => VERSIONS.indexOf(name) <= VERSIONS.indexOf(wanted)) ?? "audio";
+  const version =
+    versions.findLast(
+      (name) => VERSIONS.indexOf(name) <= VERSIONS.indexOf(wanted),
+    ) ?? "audio";
   const choose = (chosen: Version) => {
     setSlow(false);
     setWanted(chosen);
@@ -110,7 +154,11 @@ export function Player({ t, lesson, teacher, from = 0, autoplay = false, onSaved
   };
   const jump = (seconds: number) => {
     const element = media.current;
-    if (element) element.currentTime = Math.max(0, Math.min(element.duration || Infinity, element.currentTime + seconds));
+    if (element)
+      element.currentTime = Math.max(
+        0,
+        Math.min(element.duration || Infinity, element.currentTime + seconds),
+      );
   };
   return (
     <div className="flex flex-col gap-3">
@@ -154,7 +202,11 @@ export function Player({ t, lesson, teacher, from = 0, autoplay = false, onSaved
       {ended && (
         <div role="status" className="flex flex-col items-start gap-3">
           <Notice>{t.player.ended}</Notice>
-          {next && <Button onClick={next.open}>{t.player.next.replace("{title}", next.title)}</Button>}
+          {next && (
+            <Button onClick={next.open}>
+              {t.player.next.replace("{title}", next.title)}
+            </Button>
+          )}
         </div>
       )}
       {resumed > 0 && !ended && (
@@ -172,16 +224,40 @@ export function Player({ t, lesson, teacher, from = 0, autoplay = false, onSaved
           </button>
         </p>
       )}
-      <div className="grid grid-cols-2 gap-2">
-        <Button look="secondary" onClick={() => jump(-SKIP)}>
-          {t.player.back}
-        </Button>
-        <Button look="secondary" onClick={() => jump(SKIP)}>
-          {t.player.forward}
-        </Button>
-      </div>
-      {versions.length > 1 && <Versions t={t} versions={versions} value={version} onChange={choose} />}
-      <Select label={t.player.speed} value={speed} onChange={(event) => setSpeed(event.target.value)} options={SPEEDS.map((value) => [value, value === "1" ? t.player.normal : `${value}×`])} />
+      {version === "audio" && (
+        <AudioControls
+          key={`controls ${version} ${round}`}
+          t={t}
+          title={lesson.title}
+          media={media}
+          speed={speed}
+          onSpeed={setSpeed}
+        />
+      )}
+      {versions.length > 1 && (
+        <Versions t={t} versions={versions} value={version} onChange={choose} />
+      )}
+      {version !== "audio" && (
+        <>
+          <div className="grid grid-cols-2 gap-2">
+            <Button look="secondary" onClick={() => jump(-SKIP)}>
+              {t.player.back}
+            </Button>
+            <Button look="secondary" onClick={() => jump(SKIP)}>
+              {t.player.forward}
+            </Button>
+          </div>
+          <Select
+            label={t.player.speed}
+            value={speed}
+            onChange={(event) => setSpeed(event.target.value)}
+            options={SPEEDS.map((value) => [
+              value,
+              value === "1" ? t.player.normal : `${value}×`,
+            ])}
+          />
+        </>
+      )}
     </div>
   );
 }
@@ -209,7 +285,8 @@ class StartWatch {
     this.since = null;
   }
   started(version: Version) {
-    if (!this.done && this.since !== null) reportPlay(version, performance.now() - this.since);
+    if (!this.done && this.since !== null)
+      reportPlay(version, performance.now() - this.since);
     this.done = true;
   }
   failed(version: Version) {
@@ -218,7 +295,17 @@ class StartWatch {
   }
 }
 
-function Versions({ t, versions, value, onChange }: { t: Dictionary; versions: Version[]; value: Version; onChange: (version: Version) => void }) {
+function Versions({
+  t,
+  versions,
+  value,
+  onChange,
+}: {
+  t: Dictionary;
+  versions: Version[];
+  value: Version;
+  onChange: (version: Version) => void;
+}) {
   const name = useId();
   return (
     <fieldset>
@@ -229,10 +316,18 @@ function Versions({ t, versions, value, onChange }: { t: Dictionary; versions: V
             key={version}
             className="flex min-h-12 cursor-pointer items-center gap-2 rounded-md border border-muted px-3 py-2 text-label has-checked:border-primary has-checked:bg-surface-soft has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary"
           >
-            <input type="radio" name={name} checked={version === value} onChange={() => onChange(version)} className="size-5 shrink-0 accent-primary outline-none" />
+            <input
+              type="radio"
+              name={name}
+              checked={version === value}
+              onChange={() => onChange(version)}
+              className="size-5 shrink-0 accent-primary outline-none"
+            />
             <span>
               <span className="block font-bold">{t.player[version]}</span>
-              <span className="block text-small text-muted">{t.player.perHour.replace("{n}", MEGABYTES[version])}</span>
+              <span className="block text-small text-muted">
+                {t.player.perHour.replace("{n}", MEGABYTES[version])}
+              </span>
             </span>
           </label>
         ))}
@@ -260,7 +355,8 @@ interface MediaProps {
 }
 
 const TOKEN = /\/(\d{10})\.[\w-]{43}\//;
-const expired = (address: string) => Number(TOKEN.exec(address)?.[1]) * 1000 < Date.now();
+const expired = (address: string) =>
+  Number(TOKEN.exec(address)?.[1]) * 1000 < Date.now();
 
 /** One version of a lesson. iPhones play these addresses themselves; other browsers need hls.js, loaded only here. */
 function Media(props: MediaProps) {
@@ -282,7 +378,8 @@ function Media(props: MediaProps) {
     };
     const fail = () => {
       if (gone) return;
-      if (expired("MediaSource" in window ? latest.current.address : address)) latest.current.onExpired();
+      if (expired("MediaSource" in window ? latest.current.address : address))
+        latest.current.onExpired();
       else latest.current.onFailure();
     };
     const errored = () => media.error && fail();
@@ -300,7 +397,17 @@ function Media(props: MediaProps) {
           backBufferLength: sound ? Infinity : 60,
           capLevelToPlayerSize: false,
           // About two minutes of patience before giving up on a piece.
-          fragLoadPolicy: { default: { ...patience, maxTimeToFirstByteMs: 20_000, errorRetry: { maxNumRetry: 10, retryDelayMs: 1000, maxRetryDelayMs: 15_000 } } },
+          fragLoadPolicy: {
+            default: {
+              ...patience,
+              maxTimeToFirstByteMs: 20_000,
+              errorRetry: {
+                maxNumRetry: 10,
+                retryDelayMs: 1000,
+                maxRetryDelayMs: 15_000,
+              },
+            },
+          },
           xhrSetup: (request, url) => {
             const token = TOKEN.exec(latest.current.address)?.[0];
             request.open("GET", token ? url.replace(TOKEN, token) : url);
@@ -345,7 +452,10 @@ function Media(props: MediaProps) {
     const calm = () => clearTimeout(timer);
     const wait = () => {
       calm();
-      timer = setTimeout(() => !media.paused && latest.current.onSlow(), SLOW_MS);
+      timer = setTimeout(
+        () => !media.paused && latest.current.onSlow(),
+        SLOW_MS,
+      );
     };
     media.addEventListener("waiting", wait);
     media.addEventListener("playing", calm);
@@ -364,8 +474,14 @@ function Media(props: MediaProps) {
     const session = "mediaSession" in navigator ? navigator.mediaSession : null;
     if (!media || !session) return;
     session.metadata = new MediaMetadata({ title, artist: teacher });
-    session.setActionHandler("seekbackward", () => void (media.currentTime -= SKIP));
-    session.setActionHandler("seekforward", () => void (media.currentTime += SKIP));
+    session.setActionHandler(
+      "seekbackward",
+      () => void (media.currentTime -= SKIP),
+    );
+    session.setActionHandler(
+      "seekforward",
+      () => void (media.currentTime += SKIP),
+    );
     return () => {
       session.metadata = null;
       session.setActionHandler("seekbackward", null);
@@ -375,9 +491,11 @@ function Media(props: MediaProps) {
 
   type Moment = { currentTarget: HTMLMediaElement };
   const shared = {
-    controls: true,
+    // Sound lessons use AudioControls; videos keep the browser's own controls.
+    controls: !sound,
     "aria-label": title,
-    onTimeUpdate: (event: Moment) => place.moved(event.currentTarget.currentTime),
+    onTimeUpdate: (event: Moment) =>
+      place.moved(event.currentTarget.currentTime),
     onSeeked: (event: Moment) => place.moved(event.currentTarget.currentTime),
     onPlay: () => {
       place.played(true);
@@ -385,12 +503,22 @@ function Media(props: MediaProps) {
     },
     onPlaying: props.onStarted,
     // Not when the player goes away because another version was chosen.
-    onPause: (event: Moment) => event.currentTarget.isConnected && place.played(false),
+    onPause: (event: Moment) =>
+      event.currentTarget.isConnected && place.played(false),
     onEnded: props.onEnded,
   };
   return sound ? (
-    <audio {...shared} ref={elementRef as RefObject<never>} className="w-full" />
+    <audio
+      {...shared}
+      ref={elementRef as RefObject<never>}
+      className="w-full"
+    />
   ) : (
-    <video {...shared} ref={elementRef as RefObject<never>} playsInline className="aspect-video w-full rounded-md bg-ink" />
+    <video
+      {...shared}
+      ref={elementRef as RefObject<never>}
+      playsInline
+      className="aspect-video w-full rounded-md bg-ink"
+    />
   );
 }

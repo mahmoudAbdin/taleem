@@ -251,6 +251,23 @@ For lists whose order matters (lessons, subjects). Each row starts with a **drag
 
 A line in a settings card: the name (`small`, `muted`) and its value at the reading start; a ghost button ("Change", "Manage") at the end that opens a modal.
 
+### Audio player (`AudioControls`)
+
+A `surface-soft` block with `radius-lg` and 16px padding, made of four rows:
+
+1. **Sound bars:** 64px of 4px bars with 3px gaps, rising up and down from a middle line with the lesson's sound. The voice's loud parts are in the middle. Bars already played are `primary`; the rest are at 35%. Paused, they settle to small dots.
+   - The bars follow the real sound where the page plays the lesson through hls.js. Elsewhere (iPhones) they move by themselves.
+   - With reduce motion they stand still.
+2. **Position bar:** a 6px track, `primary` up to the place, lighter up to what is loaded. Below it, the time played and the length.
+3. **Buttons, centred:** back 10 seconds, a 64px round `primary` play/pause, forward 10 seconds.
+4. **Settings:**
+   - At the start, the speed (0.75× to 2×).
+   - At the end, mute and a volume bar. They are hidden where the phone keeps volume to its own buttons.
+
+Time runs left to right in both languages, as on every player, so the block is `dir="ltr"`.
+
+Keys inside the block: Space or K plays and pauses, M mutes, ← and → skip 10 seconds, ↑ and ↓ change the volume.
+
 ### Steps (`Steps`)
 
 A numbered list of what is left (the teacher's way to approval): a progress bar with "3 of 7 done", done steps with a `leaf` check and `muted` text, the next step bold with its one button, later steps plain.
@@ -259,7 +276,7 @@ A numbered list of what is left (the teacher's way to approval): a progress bar 
 
 - **Teacher photo:** a square with `sm` corners: 40px in navigation, 72px in lists, 144px on the teacher's page. Without a photo: the first letter on gold.
 - **Course picture:** 16:9, `lg` corners in cards. Without a picture: the subject's drawing in green on `surface-soft`.
-- **Player** (`components/player.tsx`): the browser's own sound or video bar, then back and forward 10 seconds, sound or video with its data per hour, and the speed. Keeps its height while loading.
+- **Player** (`components/player.tsx`): for **sound** (every lesson starts as sound, to save data), the audio player below; for **video**, the browser's own video bar, then back and forward 10 seconds and the speed. Both offer sound or video with its data per hour. Keeps its height while loading.
 
 ---
 
