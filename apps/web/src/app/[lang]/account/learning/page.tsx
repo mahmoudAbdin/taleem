@@ -5,7 +5,7 @@ import { MyLearning } from "./my-learning";
 type Props = PageProps<"/[lang]/account/learning">;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return { title: (await getTexts(params)).t.learning.title };
+  return { title: (await getTexts(params)).t.nav.learning };
 }
 
 export default async function Page({ params }: Props) {

@@ -10,7 +10,7 @@ export function VerifyEmail({ lang, t }: PageTexts) {
   const token = useLinkToken();
   return (
     <EntryPage lang={lang} t={t} title={t.verify.title}>
-      {token === undefined ? <p>{t.common.loading}</p> : token ? <WithLink lang={lang} t={t} token={token} /> : <WithCode lang={lang} t={t} />}
+      {token === undefined ? <p role="status" className="text-muted">{t.common.loading}</p> : token ? <WithLink lang={lang} t={t} token={token} /> : <WithCode lang={lang} t={t} />}
     </EntryPage>
   );
 }
@@ -18,7 +18,7 @@ export function VerifyEmail({ lang, t }: PageTexts) {
 function Done({ lang, t }: PageTexts) {
   return (
     <>
-      <Notice>{t.verify.done}</Notice>
+      <Notice kind="success">{t.verify.done}</Notice>
       <ButtonLink href={`/${lang}/account`}>{t.common.continue}</ButtonLink>
     </>
   );
@@ -63,7 +63,7 @@ function WithCode({ lang, t }: PageTexts) {
     return () => clearInterval(timer);
   }, [waiting]);
 
-  if (result.state === "loading") return <p>{t.common.loading}</p>;
+  if (result.state === "loading") return <p role="status" className="text-muted">{t.common.loading}</p>;
   if (result.state === "error") {
     if (!isSignedOut(result.error)) return <Problem error={result.error} t={t} retry={reload} />;
     return (
@@ -93,10 +93,10 @@ function WithCode({ lang, t }: PageTexts) {
       >
         <CodeField t={t} />
       </Form>
-      {resent && <Notice>{t.verify.resent}</Notice>}
+      {resent && <Notice kind="success">{t.verify.resent}</Notice>}
       {resend.error !== null && !waiting && <Notice kind="error">{errorText(resend.error, t.errors)}</Notice>}
       <Button
-        look="quiet"
+        look="secondary"
         disabled={waiting || resend.pending}
         onClick={() =>
           resend.run(async () => {

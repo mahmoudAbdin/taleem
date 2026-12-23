@@ -1,23 +1,33 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { clock, lessonKind } from "@/components/course";
+import { Icon } from "@/components/icons";
 import { Player } from "@/components/player";
-import { Button, Field, Form, IconButton, Notice, Section } from "@/components/ui";
+import { SortableList } from "@/components/sortable";
+import { Badge, Button, Card, ConfirmModal, EmptyState, Field, FilePicker, Form, Modal, ModalFoot, Notice, ProgressBar, toast } from "@/components/ui";
 import type { Dictionary } from "@/i18n";
-import { api, ApiError, errorText, type MyCourse, type MyLesson } from "@/lib/api";
+import { api, ApiError, errorText, type MyLesson } from "@/lib/api";
 import { useRequest } from "@/lib/hooks";
 import { describe, LESSON_FILES, type Progress, sendLesson, type Started, stopUpload, useUploads, wasStopped } from "@/lib/uploads";
 import type { PartProps } from "./editor";
 
-/** The course's lessons: their order, their files and what is happening to them. */
-export function Lessons({ t, course, path, onSaved, onChanged }: PartProps & { onChanged: () => Promise<void> }) {
+type Changed = () => Promise<void>;
+
+/** The course's lessons: their order, their files and what is happening to them (DESIGN.md §6 Teacher, "A course"). */
+export function Lessons({ lang, t, course, path, onSaved, onChanged }: PartProps & { onChanged: Changed }) {
   const uploads = useUploads();
-  const { pending, error, run } = useRequest();
+  const ordering = useRequest();
   // By lesson: an upload goes on while the teacher does something else.
   const [failures, setFailures] = useState<Record<string, unknown>>({});
+  const [adding, setAdding] = useState(false);
+  const [opened, setOpened] = useState<string | null>(null);
   const m = t.myCourses;
   const { lessons } = course;
+  const removed = course.status === "removed";
+  const number = (n: number) => n.toLocaleString(lang === "ar" ? "ar-SD" : "en-GB");
+  // Looked up again on each change, so the modal follows polling and uploads; gone once deleted.
+  const open = lessons.find((lesson) => lesson.id === opened) ?? null;
 
   const upload = async (started: Started, file: File) => {
     const { id } = started.lesson;
@@ -29,77 +39,200 @@ export function Lessons({ t, course, path, onSaved, onChanged }: PartProps & { o
       await onChanged();
     }
   };
-  const move = (index: number, by: 1 | -1) => {
-    const next = [...lessons];
-    [next[index], next[index + by]] = [next[index + by], next[index]];
+  const reorder = (next: MyLesson[]) => {
     onSaved({ ...course, lessons: next });
-    void run(async () => {
+    void ordering.run(async () => {
       try {
         await api("PUT", `${path}/lessons/order`, { ids: next.map(({ id }) => id) });
-      } finally {
-        await onChanged();
+      } catch (problem) {
+        await onChanged(); // the saved order comes back
+        throw problem;
       }
     });
   };
+
+  const addButton = !removed && (
+    <Button icon="plus" onClick={() => setAdding(true)}>
+      {m.addLesson}
+    </Button>
+  );
+  const row = (lesson: MyLesson, index: number, handle?: ReactNode) => (
+    <LessonRow
+      t={t}
+      lesson={lesson}
+      number={number(index + 1)}
+      first={index === 0}
+      handle={handle}
+      busy={uploads.has(lesson.id)}
+      progress={uploads.get(lesson.id)}
+      onOpen={() => setOpened(lesson.id)}
+    />
+  );
+
   return (
-    <Section title={m.lessons}>
-      {error !== null && <Notice kind="error">{errorText(error, t.errors)}</Notice>}
+    <Card
+      title={
+        <span className="flex items-center gap-2">
+          {m.lessons}
+          {lessons.length > 0 && <Badge tone="neutral">{number(lessons.length)}</Badge>}
+        </span>
+      }
+      actions={lessons.length > 0 && addButton}
+    >
+      {ordering.error !== null && <Notice kind="error">{errorText(ordering.error, t.errors)}</Notice>}
       {lessons.length === 0 ? (
-        <p>{m.noLessons}</p>
+        removed ? (
+          <p className="text-muted">{m.noLessons}</p>
+        ) : (
+          <EmptyState icon="upload" title={m.noLessonsTitle} text={m.noLessonsText}>
+            {addButton}
+          </EmptyState>
+        )
+      ) : removed ? (
+        // Read-only: the teacher keeps the course, but can't change it (INV-12).
+        <>
+          <p className="text-small text-muted">{m.removedLessons}</p>
+          <ol className="flex flex-col">
+            {lessons.map((lesson, index) => (
+              <li key={lesson.id}>{row(lesson, index)}</li>
+            ))}
+          </ol>
+        </>
       ) : (
-        <ol className="flex flex-col divide-y divide-surface-soft">
-          {lessons.map((lesson, index) => (
-            <li key={lesson.id} className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0">
-              <div className="flex items-start gap-2">
-                <div className="min-w-0 flex-1">
-                  <p className="font-bold break-words">
-                    {index + 1}. <bdi>{lesson.title}</bdi>
-                  </p>
-                  <State t={t} lesson={lesson} busy={uploads.has(lesson.id)} />
-                </div>
-                <IconButton label={t.adminSubjects.up.replace("{name}", lesson.title)} icon="up" disabled={pending || index === 0} onClick={() => move(index, -1)} />
-                <IconButton label={t.adminSubjects.down.replace("{name}", lesson.title)} icon="down" disabled={pending || index === lessons.length - 1} onClick={() => move(index, 1)} />
-              </div>
-              {lesson.removedAt ? (
-                <Removed t={t} lesson={lesson} />
-              ) : (
-                <>
-                  <LessonFile t={t} lesson={lesson} progress={uploads.get(lesson.id)} failure={failures[lesson.id] ?? null} onUpload={upload} />
-                  <LessonOptions t={t} lesson={lesson} onChanged={onChanged} />
-                </>
-              )}
-            </li>
-          ))}
-        </ol>
+        <SortableList
+          items={lessons}
+          onReorder={reorder}
+          disabled={ordering.pending}
+          handleLabel={(lesson) => t.sort.move.replace("{name}", lesson.title)}
+          hint={t.sort.hint}
+          moved={(lesson, n, all) => t.sort.moved.replace("{name}", lesson.title).replace("{n}", number(n)).replace("{all}", number(all))}
+        >
+          {(lesson, index, handle) => row(lesson, index, handle)}
+        </SortableList>
       )}
-      <NewLesson t={t} course={course} path={path} onStarted={upload} onChanged={onChanged} />
-    </Section>
+
+      {!removed && (
+        <Modal open={adding} onClose={() => setAdding(false)} title={m.addLesson} closeLabel={t.common.close}>
+          <NewLesson
+            t={t}
+            path={path}
+            onChanged={onChanged}
+            onStarted={(started, file) => {
+              setAdding(false);
+              toast(m.lessonStarted);
+              void upload(started, file);
+            }}
+          />
+        </Modal>
+      )}
+      <LessonModal
+        t={t}
+        lesson={open}
+        readOnly={removed}
+        progress={open ? uploads.get(open.id) : undefined}
+        failure={open ? (failures[open.id] ?? null) : null}
+        onUpload={upload}
+        onChanged={onChanged}
+        onClose={() => setOpened(null)}
+      />
+    </Card>
   );
 }
 
-function State({ t, lesson, busy }: { t: Dictionary; lesson: MyLesson; busy: boolean }) {
-  const { state, kind, durationSeconds, free } = lesson;
-  const m = t.myCourses;
+/** One lesson: the handle, then a button that opens the lesson modal; upload progress under it. */
+function LessonRow({
+  t,
+  lesson,
+  number,
+  first,
+  handle,
+  busy,
+  progress,
+  onOpen,
+}: {
+  t: Dictionary;
+  lesson: MyLesson;
+  number: string;
+  first: boolean;
+  handle?: ReactNode;
+  busy: boolean;
+  progress?: Progress;
+  onOpen: () => void;
+}) {
   return (
-    <p className="text-small text-muted">
-      {state === "ready" ? (
-        <>
-          {lessonKind(kind, t.courses)}
-          {durationSeconds !== null && (
-            <>
-              {" · "}
-              <bdi dir="ltr">{clock(durationSeconds)}</bdi>
-            </>
-          )}
-        </>
-      ) : busy ? (
-        m.uploading
-      ) : (
-        m.state[state]
+    <div className={`flex flex-col gap-2 py-2 ${first ? "" : "border-t border-line"}`}>
+      <div className="flex items-center gap-1">
+        {handle}
+        <button
+          type="button"
+          onClick={onOpen}
+          className="flex min-h-16 min-w-0 flex-1 items-center gap-2 rounded-md p-2 text-start transition-colors duration-150 hover:bg-background sm:gap-3"
+        >
+          <span className="w-6 shrink-0 text-center text-small font-bold text-muted">{number}</span>
+          <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-md bg-surface-soft text-primary max-sm:hidden">
+            <Icon name={lesson.kind === "audio" ? "audio" : "play"} size={20} />
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col gap-1">
+            <bdi className="font-bold break-words">{lesson.title}</bdi>
+            <Meta t={t} lesson={lesson} />
+            <Badges t={t} lesson={lesson} busy={busy} />
+          </span>
+          <Icon name="forward" size={20} className="shrink-0 text-muted rtl:-scale-x-100" />
+        </button>
+      </div>
+      {progress && (
+        <div className="ps-2 pe-2 sm:ps-14">
+          <UploadProgress t={t} progress={progress} onStop={() => stopUpload(lesson.id)} />
+        </div>
       )}
-      {free && ` · ${t.courses.free}`}
-    </p>
+    </div>
   );
+}
+
+/** "Video · 12:30" */
+function Meta({ t, lesson }: { t: Dictionary; lesson: MyLesson }) {
+  return (
+    <span className="text-small text-muted">
+      {lessonKind(lesson.kind, t.courses)}
+      {lesson.state === "ready" && lesson.durationSeconds !== null && (
+        <>
+          {" · "}
+          <bdi dir="ltr">{clock(lesson.durationSeconds)}</bdi>
+        </>
+      )}
+    </span>
+  );
+}
+
+function Badges({ t, lesson, busy }: { t: Dictionary; lesson: MyLesson; busy: boolean }) {
+  const b = t.myCourses.lessonBadge;
+  const { state } = lesson;
+  const shown: ReactNode[] = [];
+  if (lesson.removedAt)
+    shown.push(
+      <Badge key="removed" tone="danger">
+        {b.removed}
+      </Badge>,
+    );
+  if (busy)
+    shown.push(
+      <Badge key="state" tone="waiting">
+        {b.uploading}
+      </Badge>,
+    );
+  else if (state !== "ready")
+    shown.push(
+      <Badge key="state" tone={state === "failed" ? "danger" : "waiting"}>
+        {state === "uploading" ? b.stalled : b[state]}
+      </Badge>,
+    );
+  if (lesson.free)
+    shown.push(
+      <Badge key="free" tone="free">
+        {t.courses.free}
+      </Badge>,
+    );
+  return shown.length > 0 ? <span className="flex flex-wrap gap-2">{shown}</span> : null;
 }
 
 /** Removed by the Taleem team: students don't see it, and the teacher can't change it (INV-12). */
@@ -110,10 +243,132 @@ function Removed({ t, lesson }: { t: Dictionary; lesson: MyLesson }) {
       {lesson.removalReason && (
         <>
           <span className="block">{t.teacherPage.reason}</span>
-          <span dir="auto" className="block break-words">{lesson.removalReason}</span>
+          <span dir="auto" className="block break-words">
+            {lesson.removalReason}
+          </span>
         </>
       )}
     </Notice>
+  );
+}
+
+/**
+ * A lesson opened from its row (DESIGN.md §5 View and Edit): the player or what the file needs,
+ * then "Delete" and "Edit". "Edit" turns the same modal into a form.
+ */
+function LessonModal({
+  t,
+  lesson,
+  readOnly,
+  progress,
+  failure,
+  onUpload,
+  onChanged,
+  onClose,
+}: {
+  t: Dictionary;
+  lesson: MyLesson | null;
+  readOnly: boolean;
+  progress?: Progress;
+  failure: unknown;
+  onUpload: (started: Started, file: File) => void;
+  onChanged: Changed;
+  onClose: () => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  // Kept apart from `lesson`, so the confirm modal still knows it while the lesson modal closes.
+  const [doomed, setDoomed] = useState<MyLesson | null>(null);
+  const saving = useRequest();
+  const removing = useRequest();
+  const m = t.myCourses;
+  const close = () => {
+    setEditing(false);
+    onClose();
+  };
+  const locked = readOnly || Boolean(lesson?.removedAt);
+  return (
+    <>
+      <Modal open={lesson !== null} onClose={close} title={lesson ? <bdi>{editing ? m.editLesson : lesson.title}</bdi> : ""} closeLabel={t.common.close}>
+        {lesson &&
+          (editing && !locked ? (
+            <>
+              <Form
+                t={t}
+                submit={t.common.save}
+                pending={saving.pending}
+                error={saving.error}
+                onSubmit={({ title, free }) =>
+                  saving.run(async () => {
+                    await api("PATCH", `/me/lessons/${lesson.id}`, { title, free: free === "on" });
+                    await onChanged();
+                    setEditing(false);
+                    toast(t.common.saved);
+                  })
+                }
+              >
+                <Field t={t} name="title" label={m.lessonName} defaultValue={lesson.title} minLength={2} maxLength={120} autoComplete="off" />
+                <FreeBox t={t} checked={lesson.free} />
+              </Form>
+              <ModalFoot
+                start={
+                  <Button look="ghost" onClick={() => setEditing(false)}>
+                    {m.back}
+                  </Button>
+                }
+              />
+            </>
+          ) : (
+            <>
+              <div className="flex flex-col gap-2">
+                <Meta t={t} lesson={lesson} />
+                <Badges t={t} lesson={lesson} busy={progress !== undefined} />
+              </div>
+              {lesson.removedAt ? (
+                <Removed t={t} lesson={lesson} />
+              ) : lesson.state === "ready" ? (
+                <Player t={t} lesson={lesson} />
+              ) : readOnly ? null : (
+                <LessonFile t={t} lesson={lesson} progress={progress} failure={failure} onUpload={onUpload} />
+              )}
+              {!locked && (
+                <ModalFoot
+                  start={
+                    <Button look="dangerGhost" icon="trash" onClick={() => setDoomed(lesson)}>
+                      {m.deleteLesson}
+                    </Button>
+                  }
+                >
+                  <Button look="secondary" icon="edit" onClick={() => setEditing(true)}>
+                    {m.edit}
+                  </Button>
+                </ModalFoot>
+              )}
+            </>
+          ))}
+      </Modal>
+      {/* A sibling of the lesson modal, not inside it: a dialog's close would reach its parent's. */}
+      <ConfirmModal
+        open={doomed !== null}
+        onClose={() => setDoomed(null)}
+        title={m.deleteLessonTitle}
+        text={m.deleteLessonText.replace("{name}", doomed?.title ?? "")}
+        confirm={m.deleteLesson}
+        pending={removing.pending}
+        error={removing.error}
+        t={t}
+        onConfirm={() =>
+          doomed &&
+          removing.run(async () => {
+            stopUpload(doomed.id);
+            await api("DELETE", `/me/lessons/${doomed.id}`);
+            setDoomed(null);
+            close();
+            await onChanged();
+            toast(m.lessonDeleted);
+          })
+        }
+      />
+    </>
   );
 }
 
@@ -122,12 +377,12 @@ function LessonFile({ t, lesson, progress, failure, onUpload }: { t: Dictionary;
   const { pending, error, run } = useRequest();
   const m = t.myCourses;
   if (progress) return <UploadProgress t={t} progress={progress} onStop={() => stopUpload(lesson.id)} />;
-  if (lesson.state === "processing") return <p className="text-small">{m.processingHint}</p>;
+  if (lesson.state === "processing") return <Notice>{m.processingHint}</Notice>;
   if (lesson.state === "ready") return null;
   const problem = failure ?? error;
   const failed = lesson.state === "failed";
   return (
-    <>
+    <div className="flex flex-col gap-3">
       {problem !== null ? <Notice kind="error">{errorText(problem, t.errors)}</Notice> : failed && lesson.failure && <Notice kind="error">{m.failure[lesson.failure]}</Notice>}
       {!failed && (
         <p className="text-small break-words text-muted">
@@ -143,7 +398,7 @@ function LessonFile({ t, lesson, progress, failure, onUpload }: { t: Dictionary;
           })
         }
       />
-    </>
+    </div>
   );
 }
 
@@ -154,19 +409,24 @@ function UploadProgress({ t, progress, onStop }: { t: Dictionary; progress: Prog
   const label = m.progress.replace("{percent}", String(percent)).replace("{size}", String(Math.max(1, Math.round(size / 1024 ** 2))));
   return (
     <div className="flex flex-col gap-2">
-      <div role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label={label} className="h-3 overflow-hidden rounded-sm bg-surface-soft">
-        <div className="h-full bg-primary transition-[width]" style={{ width: `${percent}%` }} />
+      <ProgressBar
+        value={percent}
+        label={label}
+        text={
+          <>
+            {label}
+            {!waiting && secondsLeft !== null && ` · ${m.timeLeft.replace("{n}", String(Math.max(1, Math.ceil(secondsLeft / 60))))}`}
+          </>
+        }
+      />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p role="status" className="text-small text-muted">
+          {waiting ? m.waitingNetwork : m.keepOpen}
+        </p>
+        <Button look="ghost" size="sm" onClick={onStop}>
+          {m.stopUpload}
+        </Button>
       </div>
-      <p className="text-small">
-        {label}
-        {!waiting && secondsLeft !== null && ` · ${m.timeLeft.replace("{n}", String(Math.max(1, Math.ceil(secondsLeft / 60))))}`}
-      </p>
-      <p role="status" className="text-small text-muted">
-        {waiting ? m.waitingNetwork : m.keepOpen}
-      </p>
-      <Button look="quiet" onClick={onStop}>
-        {m.stopUpload}
-      </Button>
     </div>
   );
 }
@@ -186,7 +446,7 @@ function PickFile({ label, disabled, onPick }: { label: string; disabled: boolea
           if (file) onPick(file);
         }}
       />
-      <Button look="quiet" disabled={disabled} onClick={() => input.current?.click()}>
+      <Button look="secondary" icon="upload" className="self-start" disabled={disabled} onClick={() => input.current?.click()}>
         {label}
       </Button>
     </>
@@ -202,124 +462,41 @@ function FreeBox({ t, checked }: { t: Dictionary; checked?: boolean }) {
   );
 }
 
-function LessonOptions({ t, lesson, onChanged }: { t: Dictionary; lesson: MyLesson; onChanged: () => Promise<void> }) {
+/** "Add lesson": the file, its title and whether it is free. The upload starts and the modal closes. */
+function NewLesson({ t, path, onStarted, onChanged }: { t: Dictionary; path: string; onStarted: (started: Started, file: File) => void; onChanged: Changed }) {
   const { pending, error, run } = useRequest();
-  const [open, setOpen] = useState<"edit" | "play" | null>(null);
-  const toggle = (part: "edit" | "play") => setOpen(open === part ? null : part);
+  const title = useRef<HTMLInputElement>(null);
   const m = t.myCourses;
   return (
-    <>
-      <div className="flex flex-wrap gap-2">
-        {lesson.state === "ready" && (
-          <Button look="quiet" aria-expanded={open === "play"} onClick={() => toggle("play")}>
-            {open === "play" ? t.courses.close : m.listen}
-          </Button>
-        )}
-        <Button look="quiet" aria-expanded={open === "edit"} onClick={() => toggle("edit")}>
-          {m.edit}
-        </Button>
-      </div>
-      {open === "play" && <Player t={t} lesson={lesson} />}
-      {open === "edit" && (
-        <div className="flex flex-col gap-4">
-          <Form
-            t={t}
-            submit={t.common.save}
-            pending={pending}
-            error={error}
-            onSubmit={({ title, free }) =>
-              run(async () => {
-                await api("PATCH", `/me/lessons/${lesson.id}`, { title, free: free === "on" });
-                setOpen(null);
-                onChanged();
-              })
-            }
-          >
-            <Field t={t} name="title" label={m.lessonName} defaultValue={lesson.title} minLength={2} maxLength={120} autoComplete="off" />
-            <FreeBox t={t} checked={lesson.free} />
-          </Form>
-          <Button
-            look="quiet"
-            disabled={pending}
-            onClick={() => {
-              if (!window.confirm(m.confirmDeleteLesson.replace("{name}", lesson.title))) return;
-              void run(async () => {
-                stopUpload(lesson.id);
-                await api("DELETE", `/me/lessons/${lesson.id}`);
-                onChanged();
-              });
-            }}
-          >
-            {m.deleteLesson}
-          </Button>
-        </div>
-      )}
-    </>
+    <Form
+      t={t}
+      submit={m.startUpload}
+      pending={pending}
+      error={error}
+      onSubmit={(values, form) =>
+        run(async () => {
+          const file = form.querySelector<HTMLInputElement>("input[type=file]")?.files?.[0];
+          if (!file) throw new ApiError(400, "file_type");
+          const started = await api<Started>("POST", `${path}/lessons`, { title: values.title, free: values.free === "on", file: describe(file) });
+          void onChanged();
+          onStarted(started, file);
+        })
+      }
+    >
+      <FilePicker
+        label={m.file}
+        choose={m.chooseFile}
+        hint={`${m.fileHint} ${m.timeHint}`}
+        accept={LESSON_FILES}
+        onPick={(file) => {
+          // The file's name is a start for the title.
+          const name = (file?.name ?? "").replace(/\.[^.]+$/, "").slice(0, 120);
+          if (name && title.current && !title.current.value) title.current.value = name;
+        }}
+      />
+      <Field t={t} ref={title} name="title" label={m.lessonName} minLength={2} maxLength={120} autoComplete="off" />
+      <FreeBox t={t} />
+    </Form>
   );
 }
 
-function NewLesson({ t, course, path, onStarted, onChanged }: { t: Dictionary; course: MyCourse; path: string; onStarted: (started: Started, file: File) => void; onChanged: () => Promise<void> }) {
-  const { pending, error, run } = useRequest();
-  const id = useId();
-  const title = useRef<HTMLInputElement>(null);
-  const [fileName, setFileName] = useState("");
-  const m = t.myCourses;
-  return (
-    <details open={course.lessons.length === 0} className="border-t border-surface-soft pt-2">
-      <summary className="flex min-h-12 cursor-pointer items-center gap-2 font-bold text-primary underline underline-offset-4">{m.addLesson}</summary>
-      <div className="pt-3">
-        <Form
-          t={t}
-          submit={m.startUpload}
-          pending={pending}
-          error={error}
-          onSubmit={(values, form) =>
-            run(async () => {
-              const file = form.querySelector<HTMLInputElement>("input[type=file]")?.files?.[0];
-              if (!file) throw new ApiError(400, "file_type");
-              const started = await api<Started>("POST", `${path}/lessons`, { title: values.title, free: values.free === "on", file: describe(file) });
-              form.reset();
-              setFileName("");
-              onChanged();
-              onStarted(started, file);
-            })
-          }
-        >
-          <div className="flex flex-col gap-2">
-            <span className="text-label font-bold">{m.file}</span>
-            {/* The browser's own button is in the browser's language, so it is hidden behind ours. */}
-            <label
-              htmlFor={id}
-              className="flex min-h-[52px] cursor-pointer items-center gap-3 rounded-md border border-muted p-2 text-label transition-colors hover:border-primary has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary"
-            >
-            <input
-              id={id}
-              type="file"
-              required
-              accept={LESSON_FILES}
-              aria-describedby={`${id}-help`}
-              className="sr-only"
-              onChange={(event) => {
-                // The file's name is a start for the title.
-                const picked = event.target.files?.[0]?.name ?? "";
-                setFileName(picked);
-                const name = picked.replace(/\.[^.]+$/, "").slice(0, 120);
-                if (name && title.current && !title.current.value) title.current.value = name;
-              }}
-            />
-              <span className="rounded-md bg-surface-soft px-4 py-2 font-bold text-primary">{m.chooseFile}</span>
-              <span className="min-w-0 break-words text-muted">
-                <bdi>{fileName}</bdi>
-              </span>
-            </label>
-            <p id={`${id}-help`} className="text-small text-muted">
-              {m.fileHint} {m.timeHint}
-            </p>
-          </div>
-          <Field t={t} ref={title} name="title" label={m.lessonName} minLength={2} maxLength={120} autoComplete="off" />
-          <FreeBox t={t} />
-        </Form>
-      </div>
-    </details>
-  );
-}

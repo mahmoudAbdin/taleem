@@ -33,6 +33,16 @@ const paths = {
   grid: "M4 4h7v7H4ZM13 4h7v7h-7ZM4 13h7v7H4ZM13 13h7v7h-7Z",
   list: "M4 5h4v4H4ZM4 15h4v4H4ZM11 7h9M11 17h9",
   forward: "M9 5l7 7-7 7",
+  back: "M15 5l-7 7 7 7",
+  drag: "M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01",
+  upload: "M12 16V4M7 9l5-5 5 5M4 16v4h16v-4",
+  edit: "M4 20h4L19 9l-4-4L4 16ZM13.500 6.500l4 4",
+  trash: "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6",
+  home: "M3 11 12 4l9 7M5 10v10h5v-6h4v6h5V10",
+  settings: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM19.400 13a7.500 7.500 0 0 0 0-2l2-1.600-2-3.400-2.400 1a7.500 7.500 0 0 0-1.700-1L15 3.500h-4l-.3 2.500a7.500 7.500 0 0 0-1.700 1l-2.400-1-2 3.400 2 1.600a7.500 7.500 0 0 0 0 2l-2 1.600 2 3.400 2.400-1a7.500 7.500 0 0 0 1.700 1l.3 2.500h4l.3-2.500a7.500 7.500 0 0 0 1.700-1l2.400 1 2-3.400Z",
+  signOut: "M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11",
+  users: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM2 21c0-4 3-6 7-6s7 2 7 6M16 3.500a4 4 0 0 1 0 7.500M22 21c0-3-1.500-5-4-5.800",
+  info: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 11v5.500M12 7.500v.500",
 };
 
 export type IconName = keyof typeof paths;
@@ -51,7 +61,7 @@ export function Icon({ name, size = 24, className = "" }: { name: IconName; size
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="1.75"
+      strokeWidth={name === "drag" ? 3.25 : 1.75}
       strokeLinejoin="round"
       strokeLinecap="round"
       aria-hidden="true"

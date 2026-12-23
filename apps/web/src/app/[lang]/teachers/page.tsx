@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Icon, subjectIcon } from "@/components/icons";
 import { SearchPage } from "@/components/search";
+import { Badge } from "@/components/ui";
 import { TeacherPhoto, yearsText } from "@/components/teacher";
 import { getTexts } from "@/i18n";
 import type { TeacherCard } from "@/lib/api";
@@ -29,19 +31,30 @@ export default async function Page({ params, searchParams }: Props) {
   );
 }
 
+/** A teacher in the grid of cards: photo, name, subjects, experience and school. The whole card is the link. */
 function Card({ lang, t, teacher }: PageTexts & { teacher: TeacherCard }) {
   const { id, name, subjects, school, yearsExperience } = teacher;
   return (
-    <li className="relative flex gap-4 rounded-md border border-transparent bg-surface p-4 transition-colors hover:border-primary">
+    <li className="group relative flex gap-4 rounded-lg border border-line bg-surface p-4 transition-colors duration-150 hover:border-primary has-[a:focus-visible]:border-primary sm:p-5">
       <TeacherPhoto teacher={teacher} size={72} />
-      <div className="min-w-0">
-        <h2 className="text-title font-bold break-words">
-          {/* The whole card is the link. */}
-          <Link href={`/${lang}/teachers/${id}`} className="after:absolute after:inset-0 after:rounded-md">
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <h2 className="text-title font-bold break-words underline-offset-4 group-hover:underline">
+          <Link href={`/${lang}/teachers/${id}`} className="after:absolute after:inset-0 after:rounded-lg">
             <bdi>{name}</bdi>
           </Link>
         </h2>
-        <p className="text-label">{subjects.map((subject) => subject.name[lang]).join(lang === "ar" ? "، " : ", ")}</p>
+        {subjects.length > 0 && (
+          <ul className="flex flex-wrap gap-1">
+            {subjects.map((subject) => (
+              <li key={subject.id}>
+                <Badge tone="neutral">
+                  <Icon name={subjectIcon(subject.id)} size={20} />
+                  {subject.name[lang]}
+                </Badge>
+              </li>
+            ))}
+          </ul>
+        )}
         {yearsExperience !== null && <p className="text-small text-muted">{yearsText(yearsExperience, lang, t.teachers)}</p>}
         {school && (
           <p className="text-small break-words text-muted">

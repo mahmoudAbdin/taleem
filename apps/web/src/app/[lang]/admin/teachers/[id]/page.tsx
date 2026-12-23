@@ -11,7 +11,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default function Page({ params }: Props) {
   return (
-    <Suspense fallback={<main aria-busy="true" className="flex-1" />}>
+    <Suspense fallback={<div aria-busy="true" />}>
       <Review params={params} />
     </Suspense>
   );

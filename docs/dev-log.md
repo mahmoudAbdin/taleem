@@ -4,6 +4,67 @@ Every step taken on Taleem, newest first. Each entry says **what** was done, **w
 
 ---
 
+## 2026-12-23 — Step 34: Design system v2 and every screen rebuilt to it
+
+**Why:** the founder found the old design guide hard to follow and the screens hard to use. On the course screen the details sat on the page, "Add lesson" was unclear, each lesson had separate play and edit buttons, and lessons were reordered with up and down buttons. They asked for one new way of designing, applied to every screen.
+
+**What changed**
+- **[DESIGN.md](branding/DESIGN.md) v2**, rewritten as a guide you can look things up in: principles; foundations (new tokens: `line`, `error-soft`, radius 6/10/16, `shadow-raised` for floating things only); layout (the two kinds of screens, the top bar, the new **app shell**, page head, cards and columns); components; a **patterns table** (create = head button → modal, view = click the row → modal, edit inside that modal, delete = confirm modal, reorder = drag handle, success = toast, plus empty states and skeletons); screen by screen; words; a checklist before a screen is done. Recorded in [ADR 0019](decisions/0019-design-system-v2.md).
+- **Shared parts** (`apps/web/src/components`):
+  - `ui.tsx`: more button looks, `PageHead`, `Modal` sizes sm/md/lg (a nested dialog's close no longer closes its parent), `ModalFoot`, `ConfirmModal` (with a `primary` look for approve and restore), `Card`, `Badge`, `Notice`, `EmptyState`, `Skeleton`, `SettingRow`, `ProgressBar`, `FilePicker` (drop zone), `toast()` with `Toaster`. `useView` now uses `useSyncExternalStore`.
+  - New `sortable.tsx`: `SortableList`, with a drag handle at the start of each row, pointer drag, arrow keys on the handle, and the new place read aloud.
+  - New `shell.tsx`: `AppShell`, wrapped around `/account/*` and `/admin/*` by two new layouts. On desktop it is a side menu with the person's role; on phones it is a row of tabs. Signed-out visitors are sent to log in.
+  - `icons.tsx`: 10 more drawings.
+- **Teacher course screen:** the course details are in a modal (the "Details" button and "Edit details" on the summary card). "+ Add lesson" opens a modal with a file drop zone, and its title is filled from the file name. Lessons are rows with a drag handle and no buttons; clicking a row opens the lesson in a modal where it plays at once, with "Edit" and "Delete lesson" (asks first). A publish checklist sits on the side.
+- **My courses, account home, new Settings page** (`/account/settings`: profile, sign-in and security with modals, log out), **My teacher page, My learning**, a **student home** with continue-learning cards, and admins sent from `/account` to `/admin`.
+- **Admin:** home, the teachers list and review (approve and reject in modals), the course screen (lessons open in a modal; remove and restore with a reason), subjects (add and edit in modals, reorder by dragging), the join page.
+- **Public and entry pages:** course and teacher cards, search with subject chips, the public course page with the player in a modal, teacher pages, not found, the top bar (shows where you are), and log-in, sign-up and the other entry screens on a split layout.
+- No `window.confirm` is left; every success shows a toast. No API changes.
+
+**How it was done:** I wrote the guide, the shared parts and the shell, then four helper agents rebuilt the screens in parallel (course screens, account, admin, public and entry). I then reviewed their reports and fixed the shared problems they found.
+
+**Commands**
+
+```powershell
+docker compose -f docker-compose.dev.yml exec web npx tsc --noEmit
+```
+
+```powershell
+docker compose -f docker-compose.dev.yml exec web npm run lint
+```
+
+```powershell
+docker compose -f docker-compose.dev.yml restart web
+```
+
+**How it was checked:** type check and lint both clean. Every main page answers 200. In the browser pane, signed in as the local test teacher, at 1440px:
+- My courses and the shell menu.
+- A course screen: the Details modal; "Add lesson" with two test audio files made with FFmpeg (uploaded, converted, toast shown, checklist ticked).
+- Dragging lesson 2 above lesson 1, which stayed in that order after a reload.
+- Clicking a lesson: it plays in the modal, Edit shows the form and Back, Delete asks first, and Escape closes only the confirmation.
+- Account home with its steps, and Settings.
+
+At 375px the course screen, the start page and the course search have no sideways scrolling. The English (left-to-right) course screen and log-in page were also checked.
+
+**Problems found and fixed**
+- The new Settings page answered 404: the dev server had not noticed the new folder, so the web container was restarted.
+- `useView` set state inside an effect (lint), so it now uses `useSyncExternalStore`.
+- The drag list read a ref while drawing and used `aria-description` (lint), so the drag start is now kept in state and the hint is linked with `aria-describedby`.
+- Closing a confirmation inside a modal also closed the modal, so Modal now acts only on its own close event.
+- `usePathname` in the shell warned that it was outside Suspense, so the layouts now wrap the shell in `Suspense`.
+- The My learning tab title read "My courses"; it now uses the menu name.
+- To upload lessons, the local test teacher's email was marked verified in the dev database.
+
+**Not checked:** the admin screens in the browser, because they need the admin's two-step code. They pass the type check and lint.
+
+**Left for later:**
+- A `dangerSecondary` button look.
+- `useRequest.reset()`.
+- `FilePicker` `busy`.
+- Moving `pageWidth` out of the client file. Three server pages keep a copy of its classes.
+
+---
+
 ## 2026-12-23 — Step 33: Top bar knows who is signed in; simpler account settings; teacher page in a modal
 
 **Why:** the founder, signed in, clicked the logo and the start page offered "Log in". They also asked to drop the email language choice, to open "Edit my page" as a modal, and to move signed-in devices out of the way.

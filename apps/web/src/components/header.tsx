@@ -6,7 +6,9 @@ import type { Dictionary, Locale } from "@/i18n";
 import { useMe } from "@/lib/hooks";
 import { Logo } from "./logo";
 
-const look = "flex min-h-12 items-center px-2 text-label underline-offset-4 hover:underline";
+/** Top bar links: normal weight, bold for the current section (DESIGN.md §3 Top bar). */
+const look =
+  "flex min-h-12 items-center rounded-md px-1.5 text-label font-normal sm:px-2 whitespace-nowrap underline-offset-4 transition-colors duration-150 hover:underline aria-[current]:font-bold aria-[current]:underline aria-[current]:decoration-accent aria-[current]:decoration-2";
 /** These pages show the logo above their form instead (see EntryPage). */
 const entryPages = ["/sign-up", "/sign-in", "/verify-email", "/forgot-password", "/reset-password"];
 
@@ -31,11 +33,13 @@ export function Header({ lang, brand, t }: { lang: Locale; brand: string; t: Dic
   const signedIn = me.result.state === "ready";
   const start = path === "" || path === "/";
   const account = path.startsWith("/account");
+  // The section the page belongs to is bold, and said to screen readers.
+  const current = (section: string) => (path === section || path.startsWith(`${section}/`) ? "page" : undefined);
   return (
     <header className="sticky top-0 z-20 bg-primary text-on-primary">
-      <div className="mx-auto flex max-w-[1160px] items-center justify-between px-5 py-2 md:px-6">
+      <div className="mx-auto flex h-16 max-w-[1160px] items-center justify-between gap-3 px-5 lg:px-6">
         <Logo lang={lang} brand={brand} onDark />
-        <nav className="flex items-center gap-1 md:gap-3">
+        <nav aria-label={brand} className="flex min-w-0 items-center gap-1 md:gap-2">
           {start && (
             <>
               <a href="#subjects" className={`${look} max-lg:hidden`}>
@@ -52,17 +56,17 @@ export function Header({ lang, brand, t }: { lang: Locale; brand: string; t: Dic
               </a>
             </>
           )}
-          <Link href={`/${lang}/teachers`} className={`${look} ${start ? "max-lg:hidden" : ""}`}>
+          <Link href={`/${lang}/teachers`} aria-current={current("/teachers")} className={`${look} ${start ? "max-lg:hidden" : ""}`}>
             {t.teachers}
           </Link>
-          <Link href={`/${lang}/courses`} className={`${look} max-lg:hidden`}>
+          <Link href={`/${lang}/courses`} aria-current={current("/courses")} className={`${look} max-lg:hidden`}>
             {t.courses}
           </Link>
           {!account && (
             // Kept in place but unseen until the answer comes, so nothing jumps.
             <Link
               href={`/${lang}/${signedIn ? "account" : "sign-in"}`}
-              className={`${look} ${me.result.state === "loading" ? "invisible" : ""}`}
+              className={`flex min-h-10 items-center rounded-md border border-on-primary/50 px-2.5 text-label font-bold sm:px-3 whitespace-nowrap transition-colors duration-150 hover:bg-on-primary hover:text-primary ${me.result.state === "loading" ? "invisible" : ""}`}
             >
               {signedIn ? t.account : t.signIn}
             </Link>

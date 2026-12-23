@@ -27,7 +27,7 @@ export function SignIn({ lang, t }: PageTexts) {
         >
           {step === "app" ? <CodeField t={t} /> : <Field t={t} name="recoveryCode" label={t.fields.recoveryCode} dir="ltr" autoComplete="off" />}
         </Form>
-        <Button look="quiet" onClick={() => setStep(step === "app" ? "recovery" : "app")}>
+        <Button look="secondary" onClick={() => setStep(step === "app" ? "recovery" : "app")}>
           {step === "app" ? t.signIn.useRecovery : t.signIn.useApp}
         </Button>
       </EntryPage>
@@ -51,7 +51,7 @@ export function SignIn({ lang, t }: PageTexts) {
         <Field t={t} name="email" type="email" label={t.fields.email} autoComplete="email" />
         <Field t={t} name="password" type="password" label={t.fields.password} autoComplete="current-password" />
       </Form>
-      <div className="-mt-3 text-center">
+      <div className="-mt-3 flex justify-center">
         <TextLink href={`/${lang}/forgot-password`}>{t.signIn.forgot}</TextLink>
       </div>
       <OtherWay question={t.signIn.noAccount} href={`/${lang}/sign-up`} label={t.common.signUp} />
