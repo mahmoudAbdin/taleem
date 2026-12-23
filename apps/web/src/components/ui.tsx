@@ -130,7 +130,7 @@ export function Form({
       onSubmit={(event) => {
         event.preventDefault();
         const form = event.currentTarget;
-        const invalid = [...form.querySelectorAll("input")].filter((input) => !input.checkValidity());
+        const invalid = [...form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea")].filter((input) => !input.checkValidity());
         // Each field shows its own message (see Field); go to the first one.
         if (invalid.length > 0) return invalid[0].focus();
         if (!pending) onSubmit(Object.fromEntries(new FormData(form)) as Record<string, string>, form);
@@ -199,10 +199,30 @@ export function Field({
           </button>
         )}
       </div>
-      <p id={`${id}-help`} className={`flex items-start gap-2 text-small empty:hidden ${problem ? "font-bold text-error" : "text-muted"}`}>
-        {problem && <Icon name="alert" size={20} />}
-        {problem || hint}
-      </p>
+      <Help id={id} problem={problem} hint={hint} />
+    </div>
+  );
+}
+
+function Help({ id, problem, hint }: { id: string; problem?: string; hint?: string }) {
+  return (
+    <p id={`${id}-help`} className={`flex items-start gap-2 text-small empty:hidden ${problem ? "font-bold text-error" : "text-muted"}`}>
+      {problem && <Icon name="alert" size={20} />}
+      {problem || hint}
+    </p>
+  );
+}
+
+/** A longer text. It grows with what is written in browsers that support it. */
+export function TextArea({ label, hint, className = "", ...props }: ComponentProps<"textarea"> & { label: string; hint?: string }) {
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-2">
+      <label htmlFor={id} className="text-label font-bold">
+        {label}
+      </label>
+      <textarea rows={6} {...props} id={id} aria-describedby={`${id}-help`} className={`${inputLook} field-sizing-content min-h-40! border-muted py-3 ${className}`} />
+      <Help id={id} hint={hint} />
     </div>
   );
 }

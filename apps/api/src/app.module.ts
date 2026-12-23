@@ -5,6 +5,7 @@ import { AuthorizationModule } from '@nestjs/authorization';
 import { DrizzleModule } from '@nestjs/drizzle';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { AccountModule } from './account/account.module.js';
+import { StorageModule } from '@nestjs/storage';
 import { AdminModule } from './admin/admin.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { env } from './config/env.js';
@@ -12,6 +13,10 @@ import { EmailsModule } from './emails/emails.module.js';
 import { HealthController } from './health/health.controller.js';
 import { LimitsModule } from './limits/limits.module.js';
 import { MaintenanceModule } from './maintenance/maintenance.module.js';
+import { FilesModule } from './files/files.module.js';
+import { createStorage } from './files/storage.js';
+import { SubjectsModule } from './subjects/subjects.module.js';
+import { TeachersModule } from './teachers/teachers.module.js';
 import { UsersModule } from './users/users.module.js';
 
 @Module({
@@ -46,12 +51,16 @@ import { UsersModule } from './users/users.module.js';
     }),
     // After authentication. A route that declares no @Can() is refused.
     AuthorizationModule.forRoot(),
+    StorageModule.forRootAsync({ useFactory: () => createStorage(env()) }),
     LimitsModule,
     EmailsModule,
     UsersModule,
     AuthModule,
     AccountModule,
     AdminModule,
+    FilesModule,
+    SubjectsModule,
+    TeachersModule,
     MaintenanceModule,
   ],
   controllers: [HealthController],

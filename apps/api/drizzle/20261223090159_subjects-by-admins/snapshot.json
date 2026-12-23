@@ -1,0 +1,131 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "00df1eb0-eb25-483a-8dd6-378734f54a54",
+  "prevIds": [
+    "f25fb311-dc5e-4a0a-a77e-8ff08bedf629"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "subjects",
+        "hidden"
+      ],
+      "writes": [
+        "s|col|public.subjects.hidden",
+        "n|col|public.subjects.hidden",
+        "e|col|public.subjects.hidden"
+      ],
+      "reads": [
+        "n|tbl|public.subjects",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "subjects",
+        "subjects_name_ar_idx"
+      ],
+      "writes": [
+        "s|idx|public.subjects_name_ar_idx",
+        "n|idx|public.subjects_name_ar_idx",
+        "e|idx|public.subjects_name_ar_idx",
+        "n|rel|public.subjects_name_ar_idx"
+      ],
+      "reads": [
+        "n|tbl|public.subjects",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "subjects",
+        "subjects_name_en_idx"
+      ],
+      "writes": [
+        "s|idx|public.subjects_name_en_idx",
+        "n|idx|public.subjects_name_en_idx",
+        "e|idx|public.subjects_name_en_idx",
+        "n|rel|public.subjects_name_en_idx"
+      ],
+      "reads": [
+        "n|tbl|public.subjects",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "subjects",
+        "name": "hidden",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "subjects",
+        "name": "subjects_name_ar_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "lower(\"name_ar\")",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "subjects",
+        "name": "subjects_name_en_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "lower(\"name_en\")",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

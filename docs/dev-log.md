@@ -4,6 +4,76 @@ Every step taken on Taleem, newest first. Each entry says **what** was done, **w
 
 ---
 
+## 2026-12-23 — Step 26: Admins manage the subjects
+
+**Why:** the founder asked for subjects to be data that the admin controls, not a fixed list.
+
+**What changed**
+- **Database:** `subjects` has a `hidden` column, and a name can be used only once in each language.
+- **API:** `/admin/subjects` to list, add, rename, hide, show, reorder and delete, for admins with two-step login. Every change is recorded with the admin's id. A subject that a teacher has can only be hidden ([ADR 0013](decisions/0013-subjects-managed-by-admins.md)). The code moved to `apps/api/src/subjects/`.
+- **Website:** the page `/admin/subjects`, in Arabic and English, with a link from the admin page.
+- Subject lists are kept for a minute instead of an hour, so changes appear within minutes.
+- The 10 subjects of Step 25 are now only a starting list.
+
+**Commands**
+
+```powershell
+npm run db:generate -w apps/api -- --name subjects-by-admins
+```
+
+**Checked**
+- 71 end-to-end tests pass, 6 of them new: adding and renaming, used names, hiding without taking a subject from its teachers, deleting, reordering, and refusing everybody who is not an admin. 9 unit tests pass. Types and lint are clean, and both production images build.
+- In the browser with a temporary admin, removed afterwards: a used name, then add, move, rename, hide, show and delete, on phone size in Arabic. The list also on desktop in English. After signing out, the page leads to login.
+
+**Problems found and fixed**
+- The drawing for a subject was looked up among all drawings, so a new subject called "Search" would have got the search drawing. Only subject drawings are used now, and a book for the rest.
+
+---
+
+## 2026-12-23 — Step 25: Teacher profiles and search (E02)
+
+**Why:** the second epic. A teacher builds a public profile, and students find approved teachers by name and subject.
+
+**What changed**
+- **Database:** tables `subjects` (10 Sudan Certificate subjects, added by the migration), `teacher_profiles` and `teacher_subjects`.
+- **API for teachers** (`/me/teacher-profile`): read and change the profile, upload or remove the photo, send it for approval. Sending needs a verified email, a bio of 50 characters, years of experience and a subject. Changes to an approved page are live at once.
+- **API for everyone:** `/subjects`, `/teachers` (search and pages of results) and `/teachers/:id`. Teachers who are not approved, or are suspended, answer "not found" (INV-10). The search treats أحمد and احمد, or فاطمة and فاطمه, as the same.
+- **Files:** `STORAGE_DRIVER` chooses a local folder or Cloudflare R2. The API refuses to start in production without R2. Photos become three small WebP copies without hidden data, and the original is deleted ([ADR 0012](decisions/0012-photos-in-the-api.md)).
+- **Website:** search page (`/teachers`), teacher page (`/teachers/<id>`) and the teacher's own editor (`/account/teacher-page`), in Arabic and English. Links to them in the header, account page and start page.
+- **Approval:** no admin page yet, that is E06. `npm run teacher:review` approves or rejects in development and refuses in production.
+
+**Not in this step**
+- Courses on the teacher page and search by course: courses arrive with E03.
+- Course images, planned for E02, move to E03 with the courses themselves.
+- The subject list is our assumption. The founder must confirm it.
+
+**Commands**
+
+```powershell
+npm install @nestjs/storage sharp -w apps/api
+```
+
+```powershell
+npm run db:generate -w apps/api -- --name teacher-profiles
+```
+
+```powershell
+docker compose -f docker-compose.dev.yml up -d --build
+```
+
+**Checked**
+- 65 end-to-end tests pass, 12 of them new: draft to approved, hidden until then, rejection, suspended teachers, permissions, photos (location removed, fake images and other people's files refused), Arabic spelling, subjects and paging. 9 unit tests pass, 2 of them new for the storage settings. Types and lint are clean.
+- In the browser with a test teacher: refused photo before verifying the email, then verify, upload, fill in with Arabic digits, save, send, approve, and open the public page. Search and teacher pages in both languages, on phone and desktop sizes.
+- Both production images build. In the API image the photo library works and local storage is refused. The production website shows the search and teacher pages against the dev API.
+- **Not checked:** real R2 buckets (only the links are tested), so the full production-like stack was not started; a real iPhone.
+
+**Problems found and fixed**
+- The header reads the page address, which is not known in advance on teacher pages, so Next.js refused to prepare them. The header now follows behind a green bar of the same height.
+- Next.js cancels some requests while it prepares pages, and the search page logged these as errors. It now lets them pass.
+- The dev website answered 404 for the new pages until its container was restarted. Added to the Docker guide.
+
+---
+
 ## 2026-12-23 — Step 24: The first phone returns, with smoother movement
 
 **Why:** after trying four other drawings (Steps 20 to 23), the founder chose the first phone from Step 19, with smoother movement.

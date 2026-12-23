@@ -77,7 +77,7 @@ sources:
 - Plans chosen by each teacher: one course or all of their courses, monthly and annual prices.
 - Payment through local Sudanese providers; 30% commission; monthly teacher payouts.
 - Low-data playback for weak connections.
-- Admin tools: teacher approval and content removal (E06); payment problems and payouts (E05).
+- Admin tools: the subjects list (E02); teacher approval and content removal (E06); payment problems and payouts (E05).
 
 **Later**, and what brings each in
 
@@ -121,7 +121,7 @@ sources:
 |---|---|---|---|
 | **Account** | A person who signs in with a verified email address and a password, with one role: student, teacher or admin | unverified, active, suspended | Taleem API |
 | **Teacher profile** | A teacher's public page: bio, school, subjects, experience, photo | draft, pending approval, approved, rejected | Taleem API |
-| **Subject** | A Sudan Certificate subject, used for search | — | Taleem API |
+| **Subject** | A Sudan Certificate subject, used for search. Admins manage the list | — | Taleem API |
 | **Course** | A teacher's structured set of lessons in one subject | draft, published, unpublished, removed | Taleem API |
 | **Lesson** | One recorded video or audio item in a course, free trial or paid | uploading, processing, ready, failed | Taleem API (media in the media service) |
 | **Plan** | What a teacher sells: one course or all of their courses, with a monthly and an annual price | active, retired | Taleem API |

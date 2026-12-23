@@ -99,6 +99,11 @@ Flat. Separate areas with colour and thin lines, not shadows.
 - **Choice between two options:** two large tappable blocks; the picked one has a thicker green border, `surface-soft` background and bold text. Student or teacher also has a line drawing and one line of explanation.
 - **Entry pages** (sign up, log in, verify, new password): no top bar. The logo stands above the form on white, with the language link opposite, in one column at most 480px wide. From 1024px a dark green half stands beside it with a short promise and the scenery; phones show a strip of scenery at the bottom.
 - **Account and admin pages:** one column at most 480px wide, also on desktop, with forms in white blocks.
+- **Teacher photo:** a square with 4px corners, 72px in lists and 144px on the teacher's page. Without a photo: the first letter of the name on gold.
+- **Teacher in a list:** a white block with photo, name, subjects, experience and school. The whole block is the link; its border turns green under the mouse.
+- **Subject filter:** one block for each subject with its line drawing; the picked one is dark green. One row to swipe on phones.
+- **List that admins order:** one white block per item with up and down arrow buttons, and an "Edit" part that opens inside the block.
+- **Search and teacher pages:** a dark green area on top with the title or the teacher, and the content below on the light background, at full page width.
 - **Scenery:** pyramids and sun along the bottom edge of a dark green area. Never mirrored, never behind text.
 - **Line drawings:** 24px or 32px, 1.75px lines, in the text colour or `primary`; gold only on dark green.
 - **Start page:** areas in dark green, white and light green, with feature blocks of different sizes in white, gold and greens. It speaks about learning and teachers, not about internet problems. No invented numbers, prices or reviews; sample names and lessons are marked as examples.

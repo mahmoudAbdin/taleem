@@ -12,6 +12,7 @@ import {
   primaryKey,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 
@@ -80,6 +81,78 @@ export const adminInvitations = pgTable('admin_invitations', {
   createdAt: at('created_at').notNull().defaultNow(),
   expiresAt: at('expires_at').notNull(),
 });
+
+/** Subjects, managed by admins. Ids are part of public addresses and never change. */
+export const subjects = pgTable(
+  'subjects',
+  {
+    id: text('id').primaryKey(),
+    nameAr: text('name_ar').notNull(),
+    nameEn: text('name_en').notNull(),
+    position: integer('position').notNull(),
+    // Not offered any more. Teachers who already have it keep it.
+    hidden: boolean('hidden').notNull().default(false),
+  },
+  (table) => [
+    uniqueIndex('subjects_name_ar_idx').on(sql`lower(${table.nameAr})`),
+    uniqueIndex('subjects_name_en_idx').on(sql`lower(${table.nameEn})`),
+  ],
+);
+
+export const teacherStatus = pgEnum('teacher_status', [
+  'draft',
+  'pending',
+  'approved',
+  'rejected',
+]);
+
+/** A teacher's public page. Students see it only while it is approved (INV-10). */
+export const teacherProfiles = pgTable(
+  'teacher_profiles',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`uuidv7()`),
+    userId: uuid('user_id')
+      .notNull()
+      .unique()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    status: teacherStatus('status').notNull().default('draft'),
+    bio: text('bio').notNull().default(''),
+    school: text('school').notNull().default(''),
+    yearsExperience: integer('years_experience'),
+    // Names the photo's files: a new photo gets a new id, so no old copy is shown from a cache.
+    photoId: uuid('photo_id'),
+    submittedAt: at('submitted_at'),
+    reviewedAt: at('reviewed_at'),
+    // Shown to the teacher after a rejection.
+    rejectionReason: text('rejection_reason'),
+    createdAt: at('created_at').notNull().defaultNow(),
+    updatedAt: at('updated_at')
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (table) => [
+    index('teacher_profiles_status_id_idx').on(table.status, table.id),
+  ],
+);
+
+export const teacherSubjects = pgTable(
+  'teacher_subjects',
+  {
+    profileId: uuid('profile_id')
+      .notNull()
+      .references(() => teacherProfiles.id, { onDelete: 'cascade' }),
+    subjectId: text('subject_id')
+      .notNull()
+      .references(() => subjects.id),
+  },
+  (table) => [
+    primaryKey({ columns: [table.profileId, table.subjectId] }),
+    index('teacher_subjects_subject_id_idx').on(table.subjectId),
+  ],
+);
 
 /** Who did what as an admin. Rows are only ever added. */
 export const adminAudit = pgTable(

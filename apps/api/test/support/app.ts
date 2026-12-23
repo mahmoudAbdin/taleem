@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PasswordHasher } from '@nestjs/authentication';
 import { InMemoryMailTransport, MailTransport } from '@nestjs/mail';
@@ -43,6 +45,7 @@ export async function createDatabase() {
 /** The whole API on its own database and Redis database, with emails kept in memory. */
 export async function startApp() {
   const database = await createDatabase();
+  const files = await mkdtemp(join(tmpdir(), 'taleem-files-'));
   const redisUrl = new URL(REDIS);
   // Test files run at the same time: each worker gets its own Redis database (1 to 15; 0 is development).
   redisUrl.pathname = `/${(Number(process.env.VITEST_POOL_ID ?? 1) % 15) + 1}`;
@@ -58,6 +61,8 @@ export async function startApp() {
     MAIL_FROM: 'Taleem <no-reply@taleem.test>',
     AUTH_SECRET: 'test-auth-secret-0123456789-0123456789',
     TOTP_ENCRYPTION_KEY: 'test-totp-key-0123456789-0123456789',
+    STORAGE_LOCAL_ROOT: files,
+    STORAGE_SIGNING_KEY: 'test-storage-key-0123456789-0123456789',
   });
   const { AppModule } = await import('../../src/app.module.js');
   const { setupApp } = await import('../../src/setup-app.js');
@@ -76,6 +81,7 @@ export async function startApp() {
 
   return {
     app,
+    files,
     db: database.db,
     redis,
     /** A browser: keeps cookies, sends the website's origin. */
@@ -109,6 +115,7 @@ export async function startApp() {
       await app.close();
       await redis.quit();
       await database.drop();
+      await rm(files, { recursive: true, force: true });
     },
   };
 }

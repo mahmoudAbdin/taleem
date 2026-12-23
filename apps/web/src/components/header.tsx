@@ -26,6 +26,7 @@ export function Header({ lang, brand, t }: { lang: Locale; brand: string; t: Dic
   const path = usePagePath();
   if (entryPages.includes(path)) return null;
   const start = path === "" || path === "/";
+  const account = path.startsWith("/account");
   return (
     <header className="sticky top-0 z-20 bg-primary text-on-primary">
       <div className="mx-auto flex max-w-[1160px] items-center justify-between px-5 py-2 md:px-6">
@@ -45,10 +46,15 @@ export function Header({ lang, brand, t }: { lang: Locale; brand: string; t: Dic
               <a href="#questions" className={`${look} max-lg:hidden`}>
                 {t.questions}
               </a>
-              <Link href={`/${lang}/sign-in`} className={look}>
-                {t.signIn}
-              </Link>
             </>
+          )}
+          <Link href={`/${lang}/teachers`} className={`${look} ${start ? "max-lg:hidden" : ""}`}>
+            {t.teachers}
+          </Link>
+          {!account && (
+            <Link href={`/${lang}/${start ? "sign-in" : "account"}`} className={look}>
+              {start ? t.signIn : t.account}
+            </Link>
           )}
           <LanguageLink lang={lang} t={t} />
         </nav>

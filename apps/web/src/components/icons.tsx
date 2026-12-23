@@ -21,10 +21,21 @@ const paths = {
   biology: "M12 21v-9M12 14c-5 0-8-3-8-8 5 0 8 3 8 8ZM12 11c0-4 3-7 8-7 0 5-3 8-8 8",
   geography: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3 12h18M12 3c3 2.500 4 5.500 4 9s-1 6.500-4 9c-3-2.500-4-5.500-4-9s1-6.500 4-9Z",
   arabic: "M3 11v2c0 3 2 4.500 5 4.500h8c3 0 5-1.500 5-4.500v-2M9.500 5 11 6.500 9.500 8 8 6.500ZM14.500 5 16 6.500 14.500 8 13 6.500Z",
+  english: "M3 18 8 6l5 12M5 14h6M21 11v7M21 14.500a3.500 3.500 0 1 1-7 0 3.500 3.500 0 0 1 7 0Z",
+  history: "M6 3h12M6 21h12M7 3v4l5 5 5-5V3M7 21v-4l5-5 5 5v4",
+  "islamic-studies": "M19 14.500A8 8 0 1 1 10 4a6.500 6.500 0 0 0 9 10.500Z",
+  computer: "M3 4h18v12H3ZM12 16v4M8 20h8M9.500 8 7.500 10l2 2M14.500 8l2 2-2 2",
+  up: "M12 19V5M6 11l6-6 6 6",
+  down: "M12 5v14M6 13l6 6 6-6",
   alert: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7.500v5.500M12 16v.500",
 };
 
 export type IconName = keyof typeof paths;
+
+const drawn = ["arabic", "english", "maths", "physics", "chemistry", "biology", "geography", "history", "islamic-studies", "computer"] as const;
+
+/** A subject's drawing. Admins add subjects, so one without its own drawing gets a book. */
+export const subjectIcon = (id: string): IconName => drawn.find((name) => name === id) ?? "book";
 
 /** Simple line drawings, part of the page itself so they cost no extra request. */
 export function Icon({ name, size = 24, className = "" }: { name: IconName; size?: number; className?: string }) {

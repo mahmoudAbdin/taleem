@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { Icon, type IconName } from "@/components/icons";
 import { Logo } from "@/components/logo";
@@ -49,6 +50,9 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
             <p className="mt-3">{h.subjects.text}</p>
             <Subjects h={h.subjects} />
             <p className="mt-3 text-small text-muted">{h.subjects.note}</p>
+            <ButtonLink href={`/${lang}/teachers`} className="mt-6">
+              {t.account.findTeacher}
+            </ButtonLink>
           </div>
         </section>
 
@@ -166,6 +170,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
             <a href="#students">{t.common.forStudents}</a>
             <a href="#teachers">{t.common.forTeachers}</a>
             <a href="#questions">{t.common.questions}</a>
+            <Link href={`/${lang}/teachers`}>{t.common.teachers}</Link>
           </nav>
         </div>
       </footer>

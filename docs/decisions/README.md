@@ -15,3 +15,5 @@ One file per decision: the context, what we chose, the alternatives, and the con
 | [0009](0009-postgresql-database.md) | PostgreSQL as the database, with Drizzle | Accepted |
 | [0010](0010-login-and-account-security.md) | Login and account security | Accepted |
 | [0011](0011-website-languages.md) | Website languages: one address per language, texts in the code | Accepted |
+| [0012](0012-photos-in-the-api.md) | Photos are prepared by the API at once, without the queue | Accepted |
+| [0013](0013-subjects-managed-by-admins.md) | Subjects are managed by admins; used ones are hidden, not deleted | Accepted |

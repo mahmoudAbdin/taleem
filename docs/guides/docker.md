@@ -76,6 +76,22 @@ npm run db:generate -w apps/api -- --name what-changed
 
 The dev API applies new migrations when it starts. Without Docker: `npm run db:migrate -w apps/api`. Never edit a migration that others already ran.
 
+### Uploaded files
+
+The dev stack keeps them in `apps/api/storage/` on your computer (ignored by git). Delete the folder to start again; photos then disappear from the pages.
+
+### Approving a teacher
+
+Until the admin page exists (E06), approve or reject a teacher who has sent their page, in development only:
+
+```powershell
+docker compose -f docker-compose.dev.yml exec api npm run teacher:review -- teacher@example.com approve
+```
+
+```powershell
+docker compose -f docker-compose.dev.yml exec api npm run teacher:review -- teacher@example.com reject "The reason, shown to the teacher"
+```
+
 ### Running tools inside the containers
 
 ```powershell
@@ -96,7 +112,7 @@ The end-to-end tests make their own temporary databases and don't touch your dat
 
 ## Production-like stack
 
-Copy `.env.example` to `.env` once and fill in its three secrets. Changing them later signs out nobody, but a new `TOTP_ENCRYPTION_KEY` makes admins' authenticator apps stop working, and PostgreSQL keeps its first password.
+Copy `.env.example` to `.env` once and fill in its secrets and its Cloudflare R2 test buckets (needed since E02: production never keeps files in a container). Changing them later signs out nobody, but a new `TOTP_ENCRYPTION_KEY` makes admins' authenticator apps stop working, and PostgreSQL keeps its first password.
 
 ```powershell
 docker compose up --build
@@ -132,6 +148,11 @@ docker build -f apps/api/Dockerfile -t taleem-api .
 | `SMTP_URL`, `MAIL_FROM` | api | Mailpit in Docker | Email service and sender. Encryption is required, except to Mailpit |
 | `AUTH_SECRET`, `TOTP_ENCRYPTION_KEY` | api | none | Secrets, 32 characters or more |
 | `TRUST_PROXY` | api | 0 | How many proxies stand in front of the API. **Must be right in production**, or attempt limits see every visitor as one address |
+| `API_URL` | api | `http://localhost:4000` | Where browsers find the API; used in links to local files |
+| `STORAGE_DRIVER` | api | `local` | Where uploaded files go: `local` (development only) or `r2` |
+| `STORAGE_LOCAL_ROOT`, `STORAGE_SIGNING_KEY` | api, `local` | `storage`, none | Folder for the files, and the secret for upload links |
+| `R2_*`, `IMAGES_BASE_URL` | api, `r2` | none | Cloudflare R2, see [storage settings](../architecture/media-and-performance.md#development-and-production-storage) |
+| `API_INTERNAL_URL` | web | `NEXT_PUBLIC_API_URL` | Where the web server itself finds the API; `http://api:4000` in Docker |
 | `NEXT_PUBLIC_API_URL` | web, **at build time** | `http://localhost:4000` | Where the browser finds the API |
 | `PORT` | web | 3000 | Port the website listens on |
 | `TSC_WATCHFILE`, `TSC_WATCHDIRECTORY` | api (dev only) | polling | Make file watching work through Windows mounts |
@@ -144,4 +165,5 @@ The API stops at startup and names any missing setting. Secrets go in a `.env` f
 - **`failed to connect to the docker API ... dockerDesktopLinuxEngine`**: Docker Desktop isn't running. Start it and wait until it says *Engine running*.
 - **Port already in use**: the other stack, or `npm run dev:*`, is still running. Stop it.
 - **Edits don't reload**: check the polling variables above are set in `docker-compose.dev.yml`.
+- **A new page answers 404 in the dev website**: a new folder was not noticed. Run `docker compose -f docker-compose.dev.yml restart web`.
 - **`Cannot find module` after adding a package**: recreate the volumes (see above).

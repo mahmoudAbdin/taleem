@@ -62,6 +62,10 @@ services:
       # Development values only. Never use them anywhere else.
       AUTH_SECRET: development-only-auth-secret-0123456789
       TOTP_ENCRYPTION_KEY: development-only-totp-key-0123456789abcd
+      # Uploaded files are kept in apps/api/storage on your computer.
+      API_URL: http://localhost:4000
+      STORAGE_DRIVER: local
+      STORAGE_SIGNING_KEY: development-only-storage-key-0123456789
       # File watching through Windows bind mounts needs polling:
       TSC_WATCHFILE: DynamicPriorityPolling
       TSC_WATCHDIRECTORY: DynamicPriorityPolling
@@ -84,6 +88,7 @@ services:
       target: dev
     environment:
       PORT: 3000
+      API_INTERNAL_URL: http://api:4000 # where the web server itself finds the API
       WATCH_POLL_INTERVAL_MS: 1000 # file watching through Windows bind mounts (see apps/web/next.config.ts)
     ports:
       - "3000:3000"

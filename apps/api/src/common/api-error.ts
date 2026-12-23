@@ -3,12 +3,18 @@ import { HttpException } from '@nestjs/common';
 /** Codes the website and mobile app translate. Adding one is safe; renaming one breaks installed apps. */
 export type ErrorCode =
   | 'account_suspended'
+  | 'already_submitted'
   | 'already_verified'
   | 'email_taken'
+  | 'email_unverified'
   | 'invalid_code'
   | 'invalid_credentials'
   | 'invalid_link'
+  | 'invalid_photo'
   | 'invitation_exists'
+  | 'profile_incomplete'
+  | 'subject_exists'
+  | 'subject_in_use'
   | 'too_many_attempts'
   | 'weak_password'
   | 'wrong_password';

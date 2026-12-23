@@ -4,7 +4,7 @@ import { z } from 'zod';
 const secret = z.string().min(32, 'must be at least 32 characters');
 
 /** Every setting the API reads. A missing or wrong one stops the API at startup and is named. */
-export const envSchema = z.object({
+const settings = z.object({
   NODE_ENV: z
     .enum(['development', 'test', 'production'])
     .default('development'),
@@ -28,6 +28,53 @@ export const envSchema = z.object({
   /** Encrypts authenticator-app secrets in the database. */
   TOTP_ENCRYPTION_KEY: secret,
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
+  /** Where browsers reach this API. Used in local file links. */
+  API_URL: z
+    .url()
+    .default('http://localhost:4000')
+    .transform((url) => url.replace(/\/$/, '')),
+  /** Where files go: a folder for development, Cloudflare R2 in production (ADR 0008). */
+  STORAGE_DRIVER: z.enum(['local', 'r2']).default('local'),
+  STORAGE_LOCAL_ROOT: z.string().min(1).default('storage'),
+  STORAGE_SIGNING_KEY: secret.optional(),
+  R2_ENDPOINT: z.url().optional(),
+  R2_ACCESS_KEY_ID: z.string().min(1).optional(),
+  R2_SECRET_ACCESS_KEY: z.string().min(1).optional(),
+  R2_BUCKET_ORIGINALS: z.string().min(1).optional(),
+  R2_BUCKET_IMAGES: z.string().min(1).optional(),
+  /** Public address of the images bucket. */
+  IMAGES_BASE_URL: z.url().optional(),
+});
+
+const needed = {
+  local: ['STORAGE_SIGNING_KEY'],
+  r2: [
+    'R2_ENDPOINT',
+    'R2_ACCESS_KEY_ID',
+    'R2_SECRET_ACCESS_KEY',
+    'R2_BUCKET_ORIGINALS',
+    'R2_BUCKET_IMAGES',
+    'IMAGES_BASE_URL',
+  ],
+} as const;
+
+export const envSchema = settings.superRefine((values, context) => {
+  if (values.NODE_ENV === 'production' && values.STORAGE_DRIVER !== 'r2') {
+    context.addIssue({
+      code: 'custom',
+      path: ['STORAGE_DRIVER'],
+      message:
+        'must be r2 in production: local files are lost with the container',
+    });
+  }
+  for (const name of needed[values.STORAGE_DRIVER]) {
+    if (!values[name])
+      context.addIssue({
+        code: 'custom',
+        path: [name],
+        message: `is needed when STORAGE_DRIVER is ${values.STORAGE_DRIVER}`,
+      });
+  }
 });
 
 export type Env = z.infer<typeof envSchema>;

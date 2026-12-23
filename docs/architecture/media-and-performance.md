@@ -117,7 +117,16 @@ Settings, read once at startup:
 | `MEDIA_TOKEN_KEY` | both | Signs lesson links; the Worker has the same key |
 | `MEDIA_BASE_URL` | both | Where lessons are played from: the API locally, the media domain in production |
 | `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | r2 | Cloudflare connection; secrets are never committed |
+| `API_URL` | local | Address of the API, used in local links |
+| `IMAGES_BASE_URL` | r2 | Public address of the `images` bucket |
 | `R2_BUCKET_ORIGINALS`, `R2_BUCKET_LESSONS`, `R2_BUCKET_IMAGES`, `R2_BUCKET_IDENTITY` | r2 | Bucket names |
+
+Built so far (E02): the areas `originals` and `images`, and their settings. `MEDIA_*`, the lessons bucket and the identity bucket come with E03 and E06.
+
+What the R2 buckets need, set once in Cloudflare:
+
+- `originals`: private. CORS allows `PUT` with the `Content-Type` header from the website's address. A rule deletes files under `incoming/` after one day.
+- `images`: public, on its own address (`IMAGES_BASE_URL`).
 
 Rules:
 
@@ -130,8 +139,8 @@ Rules:
 
 ### Photos and course images
 
-1. The browser uploads straight to storage with a signed link. Accepted: JPG, PNG, WebP and HEIC, up to 10 MB.
-2. The worker checks that the file is a real image, **removes hidden details such as the location where it was taken**, and saves small WebP copies: 96, 256 and 512 px square for profile photos; 400 and 800 px wide for course images.
+1. The browser uploads straight to storage with a signed link. Accepted: JPG, PNG and WebP, up to 10 MB.
+2. The API ([ADR 0012](../decisions/0012-photos-in-the-api.md)) checks that the file is a real image, **removes hidden details such as the location where it was taken**, and saves small WebP copies: 96, 256 and 512 px square for profile photos; 400 and 800 px wide for course images.
 3. Only the small copies are public, cached near the student. The uploaded file is deleted once they exist.
 4. A new photo gets a new address, so nobody sees an old cached one.
 
@@ -195,7 +204,8 @@ The CDN carries the media traffic. The API only sees small requests, so one mode
 | When | What |
 |---|---|
 | Before E03 | Test from phones in Sudan: open a page, play a sample lesson, upload a file. Confirm the services work there |
-| E02 | Storage setting (local folder or R2); photo and course image uploads |
+| E02 | Storage setting (local folder or R2); teacher photo uploads. **Built**, not yet tried on real R2 buckets |
+| E03, small | Course image uploads, with the same photo code |
 | E03 | Upload in parts, queue, worker, four versions, lesson states |
 | E03, small | Signed links and a simple player, so free lessons and admin review work |
 | E04 | Full player: quality choice, load ahead, resume, playback reports |

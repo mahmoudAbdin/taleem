@@ -13,6 +13,30 @@ export interface User {
   shareProfileViews: boolean;
 }
 
+export interface Subject {
+  id: string;
+  name: { ar: string; en: string };
+}
+
+export interface TeacherCard {
+  id: string;
+  name: string;
+  photo: { small: string; medium: string; large: string } | null;
+  school: string;
+  yearsExperience: number | null;
+  subjects: Subject[];
+}
+
+export interface Teacher extends TeacherCard {
+  bio: string;
+}
+
+export interface MyTeacherProfile extends Teacher {
+  status: "draft" | "pending" | "approved" | "rejected";
+  rejectionReason: string | null;
+  missing: ("bio" | "yearsExperience" | "subjects")[];
+}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -49,6 +73,18 @@ export async function api<T = void>(method: "GET" | "POST" | "PATCH" | "PUT" | "
   if (response.ok) return data as T;
   const error = (data ?? {}) as { errorCode?: string; details?: ApiError["details"] };
   throw new ApiError(response.status, error.errorCode ?? (response.status === 400 ? "invalid_input" : "unknown"), error.details);
+}
+
+/** Sends a file to the link the API gave for it (our own server in development, Cloudflare R2 in production). */
+export async function sendFile(link: { url: string; method: string; headers: Record<string, string> }, file: File): Promise<void> {
+  let response: Response;
+  try {
+    // Photos on slow connections: 5 minutes.
+    response = await fetch(link.url, { method: link.method, headers: link.headers, body: file, signal: AbortSignal.timeout(300_000) });
+  } catch {
+    throw new ApiError(0, "network");
+  }
+  if (!response.ok) throw new ApiError(response.status, "unknown");
 }
 
 /** What went wrong, in the reader's language. */

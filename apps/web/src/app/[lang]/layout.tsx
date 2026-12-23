@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans_Arabic } from "next/font/google";
+import { Suspense } from "react";
 import { Header } from "@/components/header";
 import { getTexts, locales } from "@/i18n";
 import { home } from "@/i18n/home";
@@ -27,7 +28,10 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
   return (
     <html lang={lang} dir={lang === "ar" ? "rtl" : "ltr"} className={plex.variable}>
       <body className="flex min-h-dvh flex-col">
-        <Header lang={lang} brand={t.brand} t={t.common} />
+        {/* The header reads the address. On teacher pages that is only known at the visit, so it follows the bar. */}
+        <Suspense fallback={<div className="h-16 bg-primary" />}>
+          <Header lang={lang} brand={t.brand} t={t.common} />
+        </Suspense>
         {children}
       </body>
     </html>
