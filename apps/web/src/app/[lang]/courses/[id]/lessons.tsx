@@ -4,10 +4,10 @@ import { useEffect, useState } from "react";
 import { clock, lessonKind } from "@/components/course";
 import { Icon } from "@/components/icons";
 import { Player, PlayerLoading } from "@/components/player";
-import { Button, Problem, TextLink } from "@/components/ui";
+import { Button, ButtonLink, Problem, TextLink } from "@/components/ui";
 import type { Dictionary } from "@/i18n";
 import type { CourseProgress, Lesson, LessonProgress } from "@/lib/api";
-import { isSignedOut, useLinkValue, useLoad } from "@/lib/hooks";
+import { isSignedOut, useLinkValue, useLoad, useMe } from "@/lib/hooks";
 import type { PageTexts } from "@/lib/page-props";
 
 /** This near the end, "continue" would only play the goodbye. */
@@ -16,6 +16,10 @@ const END_SECONDS = 20;
 /** The lessons, and the student's place in them. The API refuses what this person may not play (INV-3). */
 export function Lessons({ lang, t, courseId, teacher, lessons }: PageTexts & { courseId: string; teacher: string; lessons: Lesson[] }) {
   const { result, reload } = useLoad<CourseProgress>(`/me/learning/courses/${courseId}`);
+  // Loaded here, not on the server: the page itself is cached for everybody.
+  const me = useMe();
+  const admin = me.result.state === "ready" && me.result.data.user.role === "admin";
+  const adminPage = `/${lang}/admin/courses/${courseId}`;
   const [saved, setSaved] = useState<Record<string, LessonProgress>>({});
   // `#lesson=…` comes from "My courses". It opens the lesson; pressing one here also plays it.
   const linked = useLinkValue("lesson");
@@ -39,6 +43,15 @@ export function Lessons({ lang, t, courseId, teacher, lessons }: PageTexts & { c
   };
   return (
     <>
+      {admin && (
+        <div className="mb-3 flex flex-col gap-2 rounded-md border border-muted p-4">
+          <p className="font-bold">{t.adminCourses.adminTools}</p>
+          <p className="text-small">{t.adminCourses.adminText}</p>
+          <ButtonLink look="quiet" className="self-start" href={adminPage}>
+            {t.adminCourses.removeCourse}
+          </ButtonLink>
+        </div>
+      )}
       {next && !open && (
         <Button className="mb-3 w-full" onClick={() => setPressed({ id: next.id, far: true })}>
           <span className="min-w-0 break-words">
@@ -67,6 +80,13 @@ export function Lessons({ lang, t, courseId, teacher, lessons }: PageTexts & { c
                 open={open === lesson.id}
                 onToggle={() => (open === lesson.id ? close() : setPressed({ id: lesson.id }))}
               />
+              {admin && (
+                <p className="px-4 pb-3 text-small">
+                  <TextLink href={`${adminPage}#lesson-${lesson.id}`}>
+                    {t.adminCourses.removeLesson}
+                  </TextLink>
+                </p>
+              )}
               {open === lesson.id && opens(lesson) && (
                 <div className="flex flex-col gap-3 px-4 pb-4">
                   {result.state === "loading" ? (

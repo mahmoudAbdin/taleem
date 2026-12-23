@@ -60,8 +60,14 @@ export function Lessons({ t, course, path, onSaved, onChanged }: PartProps & { o
                 <IconButton label={t.adminSubjects.up.replace("{name}", lesson.title)} icon="up" disabled={pending || index === 0} onClick={() => move(index, -1)} />
                 <IconButton label={t.adminSubjects.down.replace("{name}", lesson.title)} icon="down" disabled={pending || index === lessons.length - 1} onClick={() => move(index, 1)} />
               </div>
-              <LessonFile t={t} lesson={lesson} progress={uploads.get(lesson.id)} failure={failures[lesson.id] ?? null} onUpload={upload} />
-              <LessonOptions t={t} lesson={lesson} onChanged={onChanged} />
+              {lesson.removedAt ? (
+                <Removed t={t} lesson={lesson} />
+              ) : (
+                <>
+                  <LessonFile t={t} lesson={lesson} progress={uploads.get(lesson.id)} failure={failures[lesson.id] ?? null} onUpload={upload} />
+                  <LessonOptions t={t} lesson={lesson} onChanged={onChanged} />
+                </>
+              )}
             </li>
           ))}
         </ol>
@@ -93,6 +99,21 @@ function State({ t, lesson, busy }: { t: Dictionary; lesson: MyLesson; busy: boo
       )}
       {free && ` · ${t.courses.free}`}
     </p>
+  );
+}
+
+/** Removed by the Taleem team: students don't see it, and the teacher can't change it (INV-12). */
+function Removed({ t, lesson }: { t: Dictionary; lesson: MyLesson }) {
+  return (
+    <Notice kind="error">
+      {t.myCourses.lessonRemoved}
+      {lesson.removalReason && (
+        <>
+          <span className="block">{t.teacherPage.reason}</span>
+          <span dir="auto" className="block break-words">{lesson.removalReason}</span>
+        </>
+      )}
+    </Notice>
   );
 }
 

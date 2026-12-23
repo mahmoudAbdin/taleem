@@ -88,6 +88,8 @@ docker compose -f docker-compose.dev.yml exec api npm run admin:invite -- you@ex
 
 Admins approve teachers on `/en/admin/teachers` (or `/ar/...`), after opening the teacher's ID document and playing their sample lesson. Every decision and every opening of an ID is recorded ([ADR 0016](docs/decisions/0016-teacher-approval.md)).
 
+Admins remove a course or a lesson that breaks the rules from its course page ("Remove the course", "Remove the lesson"), which leads to `/en/admin/courses/<id>`. Students can no longer find or open it (a play link given out before the removal works until it expires, up to 2 hours); the teacher keeps it read-only with the reason and is emailed; an admin can restore it there. Every removal and restore is recorded ([ADR 0017](docs/decisions/0017-content-removal.md)).
+
 ## Documentation
 
 Everything is in [docs/](docs/README.md):

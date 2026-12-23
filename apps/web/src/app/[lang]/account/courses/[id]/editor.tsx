@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { CourseCover } from "@/components/course";
+import { CourseCover, dateTime } from "@/components/course";
 import { Button, ButtonLink, Field, Form, Notice, Panel, Section, Select, TextArea, TextLink } from "@/components/ui";
 import type { Dictionary } from "@/i18n";
 import { api, errorText, type MyCourse, PHOTO_TYPES, sendPhoto, type Subject } from "@/lib/api";
@@ -39,7 +39,16 @@ export function CourseEditor({ lang, t, id }: PageTexts & { id: string }) {
   const hidden = status === "published" && !teacherApproved;
   return (
     <Panel title={course.title}>
-      <Notice kind={status === "removed" ? "error" : "info"}>{hidden ? m.waitingApproval : m.statusText[status]}</Notice>
+      <Notice kind={status === "removed" ? "error" : "info"}>
+        {hidden ? m.waitingApproval : m.statusText[status]}
+        {course.removedAt && <span className="block">{m.removedOn.replace("{date}", dateTime(lang, course.removedAt))}</span>}
+        {course.removalReason && (
+          <>
+            <span className="block">{t.teacherPage.reason}</span>
+            <span dir="auto" className="block break-words">{course.removalReason}</span>
+          </>
+        )}
+      </Notice>
       {hidden && <ButtonLink href={`/${lang}/account/teacher-page`}>{m.toApproval}</ButtonLink>}
       {status === "published" && teacherApproved && <ButtonLink href={`/${lang}/courses/${course.id}`}>{m.view}</ButtonLink>}
       {status !== "removed" && (
@@ -49,6 +58,19 @@ export function CourseEditor({ lang, t, id }: PageTexts & { id: string }) {
           <Cover {...part} />
           <Publishing lang={lang} {...part} />
         </>
+      )}
+      {status === "removed" && course.lessons.length > 0 && (
+        // Read-only: the teacher keeps the course, but can't change it (INV-12).
+        <Section title={m.lessons}>
+          <p className="text-small text-muted">{m.removedLessons}</p>
+          <ol className="list-decimal ps-6">
+            {course.lessons.map((lesson) => (
+              <li key={lesson.id} className="break-words">
+                <bdi>{lesson.title}</bdi>
+              </li>
+            ))}
+          </ol>
+        </Section>
       )}
       <TextLink href={`/${lang}/account/courses`}>{m.title}</TextLink>
     </Panel>

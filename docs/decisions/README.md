@@ -20,3 +20,4 @@ One file per decision: the context, what we chose, the alternatives, and the con
 | [0014](0014-lesson-conversion.md) | How lessons are converted and played | Accepted |
 | [0015](0015-progress-and-play-counts.md) | Where students stopped, and how lessons start | Accepted |
 | [0016](0016-teacher-approval.md) | Teacher approval: ID documents, sample lessons and decisions | Accepted |
+| [0017](0017-content-removal.md) | Content removal: hide, never delete, and let admins restore | Accepted |

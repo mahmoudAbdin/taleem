@@ -301,6 +301,7 @@ export class TeachersService {
       reviewedAt: profile.reviewedAt?.toISOString() ?? null,
       idDocument: idDocument(profile),
       sampleLesson: toSample(await this.teachers.sample(profile)),
+      courses: await this.teachers.coursesOf(id),
     };
   }
 

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import {
   and,
@@ -14,6 +14,7 @@ import {
 import { CourseAccess } from '../courses/course-access.js';
 import { CoursesRepository, visible } from '../courses/courses.repository.js';
 import { CoursesService } from '../courses/courses.service.js';
+import { studentLesson } from '../courses/lesson-filter.js';
 import { LessonsService } from '../courses/lessons.service.js';
 import type { Database } from '../database/database.js';
 import {
@@ -88,13 +89,7 @@ export class LearningService {
       .innerJoin(courses, eq(courses.id, lessons.courseId))
       .innerJoin(teacherProfiles, eq(teacherProfiles.id, courses.profileId))
       .innerJoin(users, eq(users.id, teacherProfiles.userId))
-      .where(
-        and(
-          eq(lessonProgress.userId, user.id),
-          eq(lessons.state, 'ready'),
-          visible,
-        ),
-      )
+      .where(and(eq(lessonProgress.userId, user.id), studentLesson, visible))
       .groupBy(courses.id)
       .having(cursor ? lt(last, new Date(cursor)) : undefined)
       .orderBy(desc(last))
@@ -131,17 +126,19 @@ export class LearningService {
     };
   }
 
+  /** Only for a course students can see now (INV-10). The saved places are kept either way. */
   async ofCourse(user: User, courseId: string): Promise<CourseProgress> {
     const [[owner], places] = await Promise.all([
       this.db
         .select({ id: teacherProfiles.userId })
         .from(courses)
         .innerJoin(teacherProfiles, eq(teacherProfiles.id, courses.profileId))
-        .where(eq(courses.id, courseId)),
+        .innerJoin(users, eq(users.id, teacherProfiles.userId))
+        .where(and(eq(courses.id, courseId), visible)),
       this.places(user, [courseId]),
     ]);
-    const opensPaid =
-      owner !== undefined && this.access.opensPaid(user, owner.id);
+    if (!owner) throw new NotFoundException();
+    const opensPaid = this.access.opensPaid(user, owner.id);
     return {
       lessons: places.flatMap(({ lessonId, seconds, finished }) =>
         seconds === null
@@ -173,9 +170,7 @@ export class LearningService {
           eq(lessonProgress.userId, user.id),
         ),
       )
-      .where(
-        and(inArray(lessons.courseId, courseIds), eq(lessons.state, 'ready')),
-      )
+      .where(and(inArray(lessons.courseId, courseIds), studentLesson))
       .orderBy(asc(lessons.position), asc(lessons.id));
   }
 }

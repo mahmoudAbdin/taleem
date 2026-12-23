@@ -54,6 +54,10 @@ export class LearningController {
   @Get('courses/:id')
   @ApiOperation({ summary: 'Where I am in a course' })
   @ApiResponse({ status: 200, schema: responseSchema(courseProgressSchema) })
+  @ApiResponse({
+    status: 404,
+    description: 'No such course, or students cannot see it now',
+  })
   course(@CurrentUser() user: User, @Id() id: string) {
     return this.learning.ofCourse(user, id);
   }

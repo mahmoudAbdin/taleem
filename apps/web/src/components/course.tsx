@@ -36,6 +36,10 @@ export function clock(seconds: number): string {
   return (parts[0] ? parts : parts.slice(1)).map((part, index) => (index ? String(part).padStart(2, "0") : part)).join(":");
 }
 
+/** A date and time in the page's language. */
+export const dateTime = (lang: PageTexts["lang"], iso: string) =>
+  new Intl.DateTimeFormat(lang === "ar" ? "ar-SD" : "en-GB", { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
+
 export const lessonKind = (kind: "audio" | "video", t: Dictionary["courses"]) => (kind === "audio" ? t.audio : t.video);
 
 export function CourseItem({ lang, t, course, heading: Heading = "h2" }: PageTexts & { course: CourseCard; heading?: "h2" | "h3" }) {

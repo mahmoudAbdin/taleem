@@ -119,6 +119,14 @@ export const reviewSchema = reviewCardSchema.extend({
   idDocument: idDocumentSchema.nullable(),
   /** Play it with POST /lessons/{id}/play. */
   sampleLesson: sampleLessonSchema.nullable(),
+  /** The teacher's courses in every state, newest first. Each opens with GET /admin/courses/{id}. */
+  courses: z.array(
+    z.object({
+      id: z.uuid(),
+      title: z.string(),
+      status: z.enum(['draft', 'published', 'unpublished', 'removed']),
+    }),
+  ),
 });
 export type Review = z.infer<typeof reviewSchema>;
 

@@ -76,6 +76,8 @@ export interface Review extends ReviewCard {
   reviewedAt: string | null;
   idDocument: IdDocument | null;
   sampleLesson: SampleLesson | null;
+  /** The teacher's courses in every state, each with an admin page. */
+  courses: { id: string; title: string; status: MyCourseCard["status"] }[];
 }
 
 export interface Lesson {
@@ -133,6 +135,9 @@ export interface MyLesson extends Lesson {
   failure: "not_media" | "no_sound" | "too_long" | "conversion_failed" | "upload_expired" | null;
   fileName: string;
   fileSize: number;
+  /** Set while the Taleem team has removed it: students don't see it. */
+  removalReason: string | null;
+  removedAt: string | null;
 }
 
 export interface MyCourseCard {
@@ -150,6 +155,18 @@ export interface MyCourse extends Omit<MyCourseCard, "lessons"> {
   missing: ("description" | "lesson")[];
   deletable: boolean;
   teacherApproved: boolean;
+  removalReason: string | null;
+  removedAt: string | null;
+}
+
+/** A course as admins see it: any state, every lesson. `teacher.id` is the teacher page. */
+export interface AdminCourse extends Omit<MyCourseCard, "lessons"> {
+  description: string;
+  teacher: { id: string; name: string };
+  publishedAt: string | null;
+  removalReason: string | null;
+  removedAt: string | null;
+  lessons: MyLesson[];
 }
 
 /** One request that sends (a part of) a file. */

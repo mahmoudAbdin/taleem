@@ -10,7 +10,19 @@ export type Email =
   | { kind: 'admin-invitation'; url: string }
   | { kind: 'teacher-approved'; url: string }
   // The reason is written by an admin. Never the ID document or anything from it.
-  | { kind: 'teacher-rejected'; reason: string; url: string };
+  | { kind: 'teacher-rejected'; reason: string; url: string }
+  // Content removal (E06). Titles are the teacher's own, sent only to that teacher.
+  | { kind: 'course-removed'; course: string; reason: string; url: string }
+  | {
+      kind: 'lesson-removed';
+      lesson: string;
+      course: string;
+      reason: string;
+      url: string;
+    }
+  // `draft`: it was never published, so it comes back as a draft.
+  | { kind: 'course-restored'; course: string; draft: boolean; url: string }
+  | { kind: 'lesson-restored'; lesson: string; course: string; url: string };
 
 interface Text {
   subject: string;
@@ -94,6 +106,48 @@ const text: Record<Locale, (email: Email) => Text> = {
           button: { label: 'تعديل صفحتي', url: email.url },
           footer: 'لا يرى الطلاب صفحتك حتى تتم الموافقة عليها.',
         };
+      case 'course-removed':
+        return {
+          subject: 'أزال فريق تعليم إحدى دوراتك',
+          lines: [
+            `أزال فريق تعليم دورتك «${email.course}»، فلم يعد الطلاب يجدونها أو يشغّلون دروسها. السبب:`,
+            email.reason,
+          ],
+          button: { label: 'افتح الدورة', url: email.url },
+          footer:
+            'الدورة ودروسها محفوظة لك، لكن لا يمكنك تعديلها أو نشرها مرة أخرى.',
+        };
+      case 'lesson-removed':
+        return {
+          subject: 'أزال فريق تعليم أحد دروسك',
+          lines: [
+            `أزال فريق تعليم الدرس «${email.lesson}» من دورتك «${email.course}»، فلم يعد الطلاب يرونه أو يشغّلونه. السبب:`,
+            email.reason,
+          ],
+          button: { label: 'افتح الدورة', url: email.url },
+          footer:
+            'بقية الدورة لم تتغير. الدرس محفوظ لك، لكن لا يمكنك تعديله أو استبدال ملفه.',
+        };
+      case 'course-restored':
+        return {
+          subject: 'أعاد فريق تعليم إحدى دوراتك',
+          lines: [
+            email.draft
+              ? `أعاد فريق تعليم دورتك «${email.course}». عادت مسودة، ويمكنك تعديلها ونشرها حين تكون جاهزة.`
+              : `أعاد فريق تعليم دورتك «${email.course}». هي الآن مخفية عن الطلاب، ويمكنك تعديلها ونشرها مرة أخرى.`,
+          ],
+          button: { label: 'افتح الدورة', url: email.url },
+          footer: 'لا يراها الطلاب حتى تنشرها.',
+        };
+      case 'lesson-restored':
+        return {
+          subject: 'أعاد فريق تعليم أحد دروسك',
+          lines: [
+            `أعاد فريق تعليم الدرس «${email.lesson}» إلى دورتك «${email.course}».`,
+          ],
+          button: { label: 'افتح الدورة', url: email.url },
+          footer: 'يراه الطلاب مرة أخرى ما دامت الدورة منشورة.',
+        };
     }
   },
   en: (email) => {
@@ -168,6 +222,48 @@ const text: Record<Locale, (email: Email) => Text> = {
           ],
           button: { label: 'Edit my page', url: email.url },
           footer: 'Students cannot see your page until it is approved.',
+        };
+      case 'course-removed':
+        return {
+          subject: 'The Taleem team removed one of your courses',
+          lines: [
+            `The Taleem team removed your course “${email.course}”. Students can no longer find it or play its lessons. The reason:`,
+            email.reason,
+          ],
+          button: { label: 'Open the course', url: email.url },
+          footer:
+            'The course and its lessons are kept for you, but you cannot change or publish it again.',
+        };
+      case 'lesson-removed':
+        return {
+          subject: 'The Taleem team removed one of your lessons',
+          lines: [
+            `The Taleem team removed the lesson “${email.lesson}” from your course “${email.course}”. Students can no longer see or play it. The reason:`,
+            email.reason,
+          ],
+          button: { label: 'Open the course', url: email.url },
+          footer:
+            'The rest of the course did not change. The lesson is kept for you, but you cannot change it or replace its file.',
+        };
+      case 'course-restored':
+        return {
+          subject: 'The Taleem team restored one of your courses',
+          lines: [
+            email.draft
+              ? `The Taleem team restored your course “${email.course}”. It is a draft again: you can change it and publish it when it is ready.`
+              : `The Taleem team restored your course “${email.course}”. It is hidden from students now, and you can change it and publish it again.`,
+          ],
+          button: { label: 'Open the course', url: email.url },
+          footer: 'Students do not see it until you publish it.',
+        };
+      case 'lesson-restored':
+        return {
+          subject: 'The Taleem team restored one of your lessons',
+          lines: [
+            `The Taleem team restored the lesson “${email.lesson}” in your course “${email.course}”.`,
+          ],
+          button: { label: 'Open the course', url: email.url },
+          footer: 'Students see it again while the course is published.',
         };
     }
   },

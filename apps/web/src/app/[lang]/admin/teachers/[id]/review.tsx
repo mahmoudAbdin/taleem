@@ -75,6 +75,22 @@ export function TeacherReview({ lang, t, id }: PageTexts & { id: string }) {
           <p>{a.noSample}</p>
         )}
       </Section>
+      <Section title={a.courses}>
+        {teacher.courses.length === 0 ? (
+          <p>{a.noCourses}</p>
+        ) : (
+          <ul className="flex flex-col gap-1">
+            {teacher.courses.map((course) => (
+              <li key={course.id}>
+                <TextLink href={`/${lang}/admin/courses/${course.id}`}>
+                  <bdi>{course.title}</bdi>
+                </TextLink>
+                <span className="text-small text-muted"> · {t.myCourses.status[course.status]}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
       {teacher.status === "pending" && <Decision t={t} lang={lang} teacher={teacher} path={path} onDone={set} />}
       <TextLink href={`/${lang}/admin/teachers`}>{a.back}</TextLink>
     </Panel>

@@ -4,9 +4,9 @@ import sharp from 'sharp';
 import request from 'supertest';
 import { LessonsService } from '../src/courses/lessons.service.js';
 import type { MyCourse, Play, Upload } from '../src/courses/course.schemas.js';
-import { courses, lessons, users } from '../src/database/schema.js';
+import { lessons, users } from '../src/database/schema.js';
 import { type Browser, startApp, type TestApp } from './support/app.js';
-import { approve, join } from './support/people.js';
+import { approve, join, joinAdmin } from './support/people.js';
 
 const DESCRIPTION =
   'شرح كامل للحركة والقوة مع أمثلة محلولة من امتحانات الشهادة السودانية.';
@@ -239,10 +239,11 @@ describe('courses', () => {
     expect(code(response.body)).toBe('course_was_published');
 
     // Removed by Taleem (E06): nothing can be changed or published again.
-    await taleem.db
-      .update(courses)
-      .set({ status: 'removed' })
-      .where(eq(courses.id, id));
+    const admin = await joinAdmin(taleem);
+    expect(
+      (await admin.post(`/admin/courses/${id}/remove`, { reason: 'مخالف' }))
+        .status,
+    ).toBe(200);
     for (const answer of [
       await browser.send('patch', path, { title: 'عنوان جديد' }),
       await browser.post(`${path}/publish`),

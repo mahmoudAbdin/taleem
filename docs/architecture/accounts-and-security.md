@@ -72,7 +72,7 @@ Admins approve teachers, see ID documents and handle payouts, so **nobody can si
 1. The first admin is created by a command run on the server.
 2. An existing admin invites others by email. The invitation works once, for 48 hours.
 3. Every admin must use **two-step login**: password plus a code from an authenticator app. They get 10 recovery codes to keep somewhere safe.
-4. Admin actions are recorded: who, what and when. This includes every teacher decision and every opening of a teacher's ID document (E06, [ADR 0016](../decisions/0016-teacher-approval.md)).
+4. Admin actions are recorded: who, what and when. This includes every teacher decision and every opening of a teacher's ID document (E06, [ADR 0016](../decisions/0016-teacher-approval.md)), and every removal and restore of a course or lesson ([ADR 0017](../decisions/0017-content-removal.md)).
 
 An account has one role. A teacher who also wants to study uses a second email address in v1.
 

@@ -8,11 +8,20 @@ import { useLoad, useRequest } from "@/lib/hooks";
 import type { PageTexts } from "@/lib/page-props";
 
 type Found = { items: ReviewCard[]; nextCursor: string | null };
-const PATH = "/admin/teachers?status=pending&limit=20";
+const LISTS = ["pending", "approved", "rejected"] as const;
+type List = (typeof LISTS)[number];
 
 /** Teachers who sent their page, oldest first (CAP-8). */
 export function AdminTeachers({ lang, t }: PageTexts) {
+  // Approved and rejected pages too: their courses are where admins remove and restore content.
+  const [list, setList] = useState<List>("pending");
+  // A new list starts from scratch: nothing of the one before, not even a "more" still loading.
+  return <TeacherList key={list} lang={lang} t={t} list={list} onList={setList} />;
+}
+
+function TeacherList({ lang, t, list, onList }: PageTexts & { list: List; onList: (list: List) => void }) {
   const router = useRouter();
+  const PATH = `/admin/teachers?status=${list}&limit=20`;
   const { result, reload } = useLoad<Found>(PATH);
   const [more, setMore] = useState<Found | null>(null);
   const { pending, error, run } = useRequest();
@@ -23,10 +32,32 @@ export function AdminTeachers({ lang, t }: PageTexts) {
   }, [refused, router, lang]);
 
   const a = t.adminTeachers;
-  if (result.state === "loading" || refused) return <Panel title={a.title}>{t.common.loading}</Panel>;
+  const lists = (
+    <div className="flex flex-wrap items-center gap-2" role="group" aria-label={a.show}>
+      <span className="text-label">{a.show}</span>
+      {LISTS.map((one) => (
+        <Button
+          key={one}
+          look={one === list ? "primary" : "quiet"}
+          aria-pressed={one === list}
+          onClick={() => onList(one)}
+        >
+          {a.lists[one]}
+        </Button>
+      ))}
+    </div>
+  );
+  if (result.state === "loading" || refused)
+    return (
+      <Panel title={a.title}>
+        {lists}
+        {t.common.loading}
+      </Panel>
+    );
   if (result.state === "error") {
     return (
       <Panel title={a.title}>
+        {lists}
         <Problem error={result.error} t={t} retry={reload} />
       </Panel>
     );
@@ -37,8 +68,9 @@ export function AdminTeachers({ lang, t }: PageTexts) {
   return (
     <Panel title={a.title}>
       <p>{a.text}</p>
+      {lists}
       {items.length === 0 ? (
-        <p>{a.none}</p>
+        <p>{list === "pending" ? a.none : a.emptyList}</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {items.map((teacher) => (

@@ -13,7 +13,7 @@ import {
   StorageFileNotFoundError,
   StorageMultipartUploadError,
 } from '@nestjs/storage';
-import { and, asc, eq, lt, max, ne } from 'drizzle-orm';
+import { and, asc, eq, exists, isNull, lt, max, ne, sql } from 'drizzle-orm';
 import { apiError, assertVerified } from '../common/api-error.js';
 import type { Database } from '../database/database.js';
 import {
@@ -38,13 +38,15 @@ import {
   type Play,
   type Upload,
 } from './course.schemas.js';
-import type { LessonRow } from './courses.repository.js';
+import { type LessonRow, visible } from './courses.repository.js';
 import {
   courseIncomplete,
   courseRemoved,
   CoursesService,
+  lessonRemoved,
   toMyLesson,
 } from './courses.service.js';
+import { studentLesson } from './lesson-filter.js';
 
 /** Every part has this size except the last one, as R2 requires. */
 export const PART_SIZE = 10 * 1024 * 1024;
@@ -70,20 +72,30 @@ export class LessonsService {
     if (counts.all >= MAX_LESSONS)
       throw apiError(409, 'limit_reached', `At most ${MAX_LESSONS} lessons`);
     const target = await this.beginUpload(user, file);
-    const [last] = await this.db
-      .select({ position: max(lessons.position) })
-      .from(lessons)
-      .where(eq(lessons.courseId, courseId));
-    const [lesson] = await this.db
-      .insert(lessons)
-      .values({
-        courseId,
-        title,
-        free,
-        position: (last.position ?? 0) + 1,
-        ...target,
-      })
-      .returning();
+    const lesson = await this.db.transaction(async (tx) => {
+      // Locked, so an admin's removal can't slip in between this check and the insert.
+      const [locked] = await tx
+        .select({ status: courses.status })
+        .from(courses)
+        .where(eq(courses.id, courseId))
+        .for('update');
+      if (locked.status === 'removed') throw courseRemoved();
+      const [last] = await tx
+        .select({ position: max(lessons.position) })
+        .from(lessons)
+        .where(eq(lessons.courseId, courseId));
+      const [row] = await tx
+        .insert(lessons)
+        .values({
+          courseId,
+          title,
+          free,
+          position: (last.position ?? 0) + 1,
+          ...target,
+        })
+        .returning();
+      return row;
+    });
     return { lesson: toMyLesson(lesson), upload: await this.upload(lesson) };
   }
 
@@ -182,23 +194,31 @@ export class LessonsService {
         .from(courses)
         .where(eq(courses.id, lesson.courseId))
         .for('update');
+      if (course.status === 'removed') throw courseRemoved();
       const others = await tx.$count(
         lessons,
         and(
           eq(lessons.courseId, lesson.courseId),
-          eq(lessons.state, 'ready'),
+          studentLesson,
           ne(lessons.id, id),
         ),
       );
       if (course.status === 'published' && others === 0)
         throw courseIncomplete(['lesson']);
-      await tx.delete(lessons).where(eq(lessons.id, id));
+      // INV-12: a lesson an admin removed in the meantime is kept.
+      const deleted = await tx
+        .delete(lessons)
+        .where(and(eq(lessons.id, id), isNull(lessons.removedAt)))
+        .returning({ id: lessons.id });
+      if (!deleted.length) throw lessonRemoved();
     });
     await this.media.deleteFiles([lesson]);
   }
 
+  /** Removed lessons stay in the order too: moving them changes nothing for students. */
   async reorder(user: User, courseId: string, ids: string[]) {
-    await this.courses.owned(user, courseId);
+    const { course } = await this.courses.owned(user, courseId);
+    if (course.status === 'removed') throw courseRemoved();
     await this.db.transaction(async (tx) => {
       const rows = await tx
         .select({ id: lessons.id })
@@ -228,10 +248,9 @@ export class LessonsService {
     const [found] = await this.db
       .select({
         lesson: lessons,
-        status: courses.status,
-        teacher: teacherProfiles.status,
         ownerId: users.id,
-        suspendedAt: users.suspendedAt,
+        // The same filters as every student route.
+        forStudents: sql<boolean>`${and(visible, studentLesson)}`,
       })
       .from(lessons)
       .innerJoin(courses, eq(courses.id, lessons.courseId))
@@ -241,12 +260,7 @@ export class LessonsService {
     if (!found) throw new NotFoundException();
     const { lesson } = found;
     const staff = this.access.isStaff(user, found.ownerId);
-    const visible =
-      found.status === 'published' &&
-      found.teacher === 'approved' &&
-      !found.suspendedAt;
-    if (!staff && (!visible || lesson.state !== 'ready'))
-      throw new NotFoundException();
+    if (!staff && !found.forStudents) throw new NotFoundException();
     if (!lesson.free && !this.access.opensPaid(user, found.ownerId))
       throw apiError(403, 'subscription_needed', 'This lesson is paid');
     if (lesson.state !== 'ready' || !lesson.mediaId)
@@ -301,6 +315,8 @@ export class LessonsService {
       .where(and(eq(lessons.id, id), eq(teacherProfiles.userId, user.id)));
     if (!found) throw new NotFoundException();
     if (found.status === 'removed') throw courseRemoved();
+    // INV-12: the teacher can't change, replace or delete what an admin removed.
+    if (found.lesson.removedAt) throw lessonRemoved();
     return found.lesson;
   }
 
@@ -316,13 +332,35 @@ export class LessonsService {
       .where(
         and(
           eq(lessons.id, lesson.id),
+          // Removed by an admin in the meantime, the lesson or its course: nothing changes.
+          isNull(lessons.removedAt),
+          exists(
+            this.db
+              .select({ id: courses.id })
+              .from(courses)
+              .where(
+                and(
+                  eq(courses.id, lesson.courseId),
+                  ne(courses.status, 'removed'),
+                ),
+              )
+              // Waits for a removal in progress, then sees it.
+              .for('share'),
+          ),
           sameUpload ? eq(lessons.state, lesson.state) : undefined,
           sameUpload ? eq(lessons.originalKey, lesson.originalKey) : undefined,
         ),
       )
       .returning();
-    if (!row) throw new ConflictException('Changed in the meantime');
-    return row;
+    if (row) return row;
+    const [now] = await this.db
+      .select({ removedAt: lessons.removedAt, status: courses.status })
+      .from(lessons)
+      .innerJoin(courses, eq(courses.id, lessons.courseId))
+      .where(eq(lessons.id, lesson.id));
+    if (now?.status === 'removed') throw courseRemoved();
+    if (now?.removedAt) throw lessonRemoved();
+    throw new ConflictException('Changed in the meantime');
   }
 
   private async beginUpload(user: User, file: LessonFile) {

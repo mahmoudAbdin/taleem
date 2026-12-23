@@ -217,6 +217,12 @@ export const courses = pgTable(
     coverId: uuid('cover_id'),
     // The first time. A course that was ever published is never deleted.
     publishedAt: at('published_at'),
+    // While removed by an admin (E06): shown to the teacher. The admin_audit row keeps the history.
+    removalReason: text('removal_reason'),
+    removedAt: at('removed_at'),
+    removedBy: uuid('removed_by').references(() => users.id, {
+      onDelete: 'set null',
+    }),
     createdAt: at('created_at').notNull().defaultNow(),
     updatedAt: at('updated_at')
       .notNull()
@@ -268,6 +274,12 @@ export const lessons = pgTable(
       .default([]),
     durationSeconds: integer('duration_seconds'),
     failure: text('failure').$type<LessonFailure>(),
+    // Set while an admin has removed the lesson (E06): students never see it, the teacher does.
+    removedAt: at('removed_at'),
+    removalReason: text('removal_reason'),
+    removedBy: uuid('removed_by').references(() => users.id, {
+      onDelete: 'set null',
+    }),
     createdAt: at('created_at').notNull().defaultNow(),
     updatedAt: at('updated_at')
       .notNull()

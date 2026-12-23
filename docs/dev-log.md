@@ -4,6 +4,63 @@ Every step taken on Taleem, newest first. Each entry says **what** was done, **w
 
 ---
 
+## 2026-12-23 — Step 30: Content removal by admins (E06, part 2)
+
+**Why:** admins had no way to take down a course or lesson that breaks the rules; the `removed` course state existed but only tests could set it. Plan: [plan-e06-content-removal.md](initiative-taleem-v1/plan-e06-content-removal.md); it closes the E06 entry in [deferred work](initiative-taleem-v1/deferred-work.md).
+
+**What changed**
+- **Database:** `courses` and `lessons` get `removal_reason`, `removed_at` and `removed_by`. Migration `content-removal`.
+- **One lesson filter for students:** `studentLesson` (ready and not removed, `src/courses/lesson-filter.ts`) replaces the separate `state = 'ready'` checks in the course page, cards and counts, the player, `/me/learning`, saving progress, the sample-lesson choice and the "keep one ready lesson" rule. `/me/learning/courses/:id` now answers 404 for a course students can't see.
+- **API for admins** (two-step login): `GET /admin/courses/:id` (any state, every lesson), `POST /admin/courses/:id/remove` and `/restore`, `POST /admin/lessons/:id/remove` and `/restore`. A reason (1–500 characters) is required to remove. Each change commits with its `admin_audit` row (`course.removed`, `course.restored`, `lesson.removed`, `lesson.restored`). New error codes: `lesson_removed`, `not_removed`. `GET /admin/teachers/:id` now lists the teacher's courses.
+- **Teacher side:** a removed course refuses edit, publish, unpublish, cover, reorder, new lessons and delete (`409 course_removed`); a removed lesson refuses rename, re-upload and delete (`409 lesson_removed`). `MyCourse` and its lessons carry `removalReason` and `removedAt`.
+- **Emails:** course removed, lesson removed, course restored, lesson restored, in Arabic and English, naming the course or lesson, with the reason and a link to the editor.
+- **Website:** admins on a public course page see "Remove the course" and "Remove the lesson" (loaded in the browser, since the page is cached); `/admin/courses/[id]` removes and restores the course and each lesson and plays lessons; the teacher review page lists the teacher's courses; the teachers list can show approved and rejected pages too. The teacher editor shows the removal with its date and reason, a removed course read-only, and a removed lesson with its reason and no actions. Arabic and English.
+- Choices recorded in [ADR 0017](decisions/0017-content-removal.md).
+
+**Decided by the founder:** admins can restore (a course comes back unpublished); the entry point is the course page; the website's 5-minute course page cache is accepted; the email names the course or lesson.
+
+**Commands**
+
+```powershell
+docker compose -f docker-compose.dev.yml exec api npm run db:generate -- --name=content-removal
+```
+
+```powershell
+docker compose -f docker-compose.dev.yml exec api npm run db:migrate
+```
+
+```powershell
+docker compose -f docker-compose.dev.yml exec api npm run test:e2e
+```
+
+```powershell
+docker compose -f docker-compose.dev.yml exec api npx vitest run --exclude src/media/media-token.spec.ts
+```
+
+```powershell
+docker compose -f docker-compose.dev.yml exec api sh -c "npx tsc --noEmit && npx oxlint src/ test/"
+```
+
+```powershell
+docker compose -f docker-compose.dev.yml exec web sh -c "npx tsc --noEmit && npm run lint"
+```
+
+**Checked**
+- 98 end-to-end tests pass, 7 of them new in `admin-courses.e2e-spec.ts`, one per row of the plan's matrix (remove a course, remove a lesson, no reason, twice, the teacher trying to undo, the teacher's view, a student in the middle of the course, restore a course, restore a lesson, not allowed). `courses.e2e-spec.ts` now removes through the admin route instead of writing to the database. 2 files are skipped as before (conversion and uploading in parts need more services).
+- Unit tests: 14 pass. Types, lint and formatting are clean for the API; types and lint for the website.
+- In the browser, with generated test accounts on the development server: the admin (English, desktop) saw the admin tools on the course page, removed a lesson and then the course with reasons; the course left search, its page and the player (404), `admin_audit` held both rows, and both emails arrived in Mailpit in Arabic. The teacher (Arabic, phone size) saw the removed course read-only with its date and reason, and after the admin restored it, the removed lesson marked with its reason and no actions.
+
+**Not checked in the browser:** the restore buttons and the teachers list switch (tested through the API), and the course page during the 5-minute cache.
+
+**Problems found and fixed**
+- The running dev API had not applied the new migration (it applies them when it starts, and it only reloaded): `npm run db:migrate` fixed it.
+- The website dev server did not see the new `admin/courses/[id]` route until it was restarted (as in Step 29).
+- An English reason inside an Arabic notice put its full stop at the wrong end once it wrapped: the reason now has its own line with its own direction.
+- Prettier, run on the whole API, reformatted three files this step doesn't touch; they were put back.
+- After review (the founder renegotiated the plan: a never-published course returns as a draft, reordering a live course with removed lessons is allowed, play links already given out work until they expire): the course-restored email now says "a draft again" for a draft; a lesson write and a new lesson can no longer land after their course is removed (the lesson write checks the course in its guarded update, the new lesson locks the course row), and a write that loses to a removal answers `lesson_removed` or `course_removed`; lessons of a removed course are no longer offered or accepted as a sample; the lesson remove form keeps its error in view; switching the teachers list starts it afresh; the OpenAPI text, the admin page, the README and ADR 0017 no longer say lessons "stop at once": a play link given out before the removal works until it expires (up to 2 hours). New e2e assertions for reordering both ways, the sample and the draft email.
+
+---
+
 ## 2026-12-23 — Step 29: Teacher approval by admins (E06, part 1)
 
 **Why:** only a development command could approve teachers, so no teacher could become visible in production. The founder split E06 and asked for teacher approval first; removing courses is in [deferred work](initiative-taleem-v1/deferred-work.md). Plan: [plan-e06-teacher-approval.md](initiative-taleem-v1/plan-e06-teacher-approval.md).

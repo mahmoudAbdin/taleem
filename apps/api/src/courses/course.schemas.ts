@@ -72,6 +72,9 @@ export const myLessonSchema = publicLessonSchema.extend({
   failure: failureSchema.nullable(),
   fileName: z.string(),
   fileSize: z.number().int(),
+  /** Set while the Taleem team has removed the lesson: students don't see it. */
+  removalReason: z.string().nullable(),
+  removedAt: z.iso.datetime().nullable(),
 });
 export type MyLesson = z.infer<typeof myLessonSchema>;
 export const courseStatusSchema = z.enum([
@@ -101,8 +104,28 @@ export const myCourseSchema = myCourseCardSchema
     deletable: z.boolean(),
     /** False while the teacher is not approved: then a published course is still hidden. */
     teacherApproved: z.boolean(),
+    /** Set while the Taleem team has removed the course. */
+    removalReason: z.string().nullable(),
+    removedAt: z.iso.datetime().nullable(),
   });
 export type MyCourse = z.infer<typeof myCourseSchema>;
+
+// What admins see (CAP-8).
+
+export const removalSchema = z.object({ reason: line(500, 1) });
+export const adminCourseSchema = myCourseCardSchema
+  .omit({ lessons: true })
+  .extend({
+    description: z.string(),
+    /** The teacher page: GET /admin/teachers/{id}. */
+    teacher: z.object({ id: z.uuid(), name: z.string() }),
+    publishedAt: z.iso.datetime().nullable(),
+    removalReason: z.string().nullable(),
+    removedAt: z.iso.datetime().nullable(),
+    /** Every lesson, removed ones included. Admins play them with POST /lessons/{id}/play. */
+    lessons: z.array(myLessonSchema),
+  });
+export type AdminCourse = z.infer<typeof adminCourseSchema>;
 
 // Lessons.
 

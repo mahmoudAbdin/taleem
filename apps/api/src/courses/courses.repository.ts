@@ -20,8 +20,12 @@ import {
   users,
 } from '../database/schema.js';
 import { searchForm, searchPatterns } from '../teachers/arabic-search.js';
-import { visible as visibleTeacher } from '../teachers/teachers.repository.js';
+import {
+  type Transaction,
+  visible as visibleTeacher,
+} from '../teachers/teachers.repository.js';
 import type { CourseSearch, Page } from './course.schemas.js';
+import { studentLesson } from './lesson-filter.js';
 
 export type CourseRow = typeof courses.$inferSelect;
 export type LessonRow = typeof lessons.$inferSelect;
@@ -29,11 +33,12 @@ export type LessonRow = typeof lessons.$inferSelect;
 /** INV-7 and INV-10: the only courses students may ever see. Needs the joins of `cards()`. */
 export const visible = and(eq(courses.status, 'published'), visibleTeacher);
 
-const ready = sql`filter (where ${lessons.state} = 'ready')`;
+// Removed lessons count toward nothing, also for the teacher's "needs a ready lesson" rule.
+const ready = sql`filter (where ${studentLesson})`;
 const counts = {
   all: sql<number>`count(${lessons.id})::int`,
   ready: sql<number>`count(${lessons.id}) ${ready}::int`,
-  free: sql<number>`(count(${lessons.id}) filter (where ${lessons.state} = 'ready' and ${lessons.free}))::int`,
+  free: sql<number>`(count(${lessons.id}) filter (where ${studentLesson} and ${lessons.free}))::int`,
   seconds: sql<number>`coalesce(sum(${lessons.durationSeconds}) ${ready}, 0)::int`,
 };
 
@@ -83,6 +88,22 @@ export class CoursesRepository {
     );
   }
 
+  /** Any course, whatever its state: for admins. */
+  async findAny(id: string) {
+    return (await this.cards(eq(courses.id, id), 1)).at(0);
+  }
+
+  /** Who to tell about a course: its teacher's address and language. */
+  async teacherOf(courseId: string) {
+    const [found] = await this.db
+      .select({ email: users.email, locale: users.locale })
+      .from(courses)
+      .innerJoin(teacherProfiles, eq(teacherProfiles.id, courses.profileId))
+      .innerJoin(users, eq(users.id, teacherProfiles.userId))
+      .where(eq(courses.id, courseId));
+    return found;
+  }
+
   async findOwned(userId: string, id: string) {
     return (
       await this.cards(
@@ -106,18 +127,26 @@ export class CoursesRepository {
     return row.id;
   }
 
-  /** False when the course no longer has one of these states. */
+  /**
+   * False when the course no longer has one of these states. `alongside` runs in the same
+   * transaction, only when the change was made.
+   */
   async update(
     id: string,
     changes: Partial<CourseRow>,
     whileStatus: CourseRow['status'][],
+    alongside?: (tx: Transaction) => Promise<void>,
   ): Promise<boolean> {
-    const rows = await this.db
-      .update(courses)
-      .set({ ...changes, updatedAt: new Date() })
-      .where(and(eq(courses.id, id), inArray(courses.status, whileStatus)))
-      .returning({ id: courses.id });
-    return rows.length > 0;
+    return this.db.transaction(async (tx) => {
+      const rows = await tx
+        .update(courses)
+        .set({ ...changes, updatedAt: new Date() })
+        .where(and(eq(courses.id, id), inArray(courses.status, whileStatus)))
+        .returning({ id: courses.id });
+      if (!rows.length) return false;
+      await alongside?.(tx);
+      return true;
+    });
   }
 
   /** Only a draft. Its lessons go with it. */
@@ -129,11 +158,12 @@ export class CoursesRepository {
     return rows.length > 0;
   }
 
-  lessonsOf(courseId: string): Promise<LessonRow[]> {
+  /** Every lesson for the teacher and admins; `where: studentLesson` for students. */
+  lessonsOf(courseId: string, where?: SQL): Promise<LessonRow[]> {
     return this.db
       .select()
       .from(lessons)
-      .where(eq(lessons.courseId, courseId))
+      .where(and(eq(lessons.courseId, courseId), where))
       .orderBy(asc(lessons.position), asc(lessons.id));
   }
 

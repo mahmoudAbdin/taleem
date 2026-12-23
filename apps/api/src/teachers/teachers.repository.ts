@@ -26,6 +26,7 @@ import {
   users,
 } from '../database/schema.js';
 import { z } from 'zod';
+import { studentLesson } from '../courses/lesson-filter.js';
 import { searchForm, searchPatterns } from './arabic-search.js';
 import { type Subject, toSubject } from '../subjects/subject.schemas.js';
 import type {
@@ -143,12 +144,12 @@ export class TeachersRepository {
     );
   }
 
-  /** The profile's sample lesson, only while it is one of the teacher's own. */
+  /** The profile's sample lesson, only while it is one of the teacher's own and not removed. */
   async sample(profile: ProfileRow): Promise<Sample | null> {
     if (!profile.sampleLessonId) return null;
     const [found] = await this.ownLessons(
       profile.id,
-      eq(lessons.id, profile.sampleLessonId),
+      and(eq(lessons.id, profile.sampleLessonId), isNull(lessons.removedAt)),
       1,
     );
     return found ?? null;
@@ -159,12 +160,19 @@ export class TeachersRepository {
     const valid = cursor && z.uuid().safeParse(cursor).success;
     return this.ownLessons(
       profileId,
-      and(
-        eq(lessons.state, 'ready'),
-        valid ? lt(lessons.id, cursor) : undefined,
-      ),
+      and(studentLesson, valid ? lt(lessons.id, cursor) : undefined),
       limit,
     );
+  }
+
+  /** For admins: the teacher's courses in every state, newest first. At most MAX_COURSES. */
+  coursesOf(profileId: string) {
+    return this.db
+      .select({ id: courses.id, title: courses.title, status: courses.status })
+      .from(courses)
+      .where(eq(courses.profileId, profileId))
+      .orderBy(desc(courses.id))
+      .limit(100);
   }
 
   /** ID documents whose time is up (media design §6). Never while the page waits for a decision. */
@@ -318,7 +326,14 @@ export class TeachersRepository {
       })
       .from(lessons)
       .innerJoin(courses, eq(courses.id, lessons.courseId))
-      .where(and(eq(courses.profileId, profileId), where))
+      // Never from a course an admin removed (E06).
+      .where(
+        and(
+          eq(courses.profileId, profileId),
+          ne(courses.status, 'removed'),
+          where,
+        ),
+      )
       .orderBy(desc(lessons.id))
       .limit(limit);
     return rows;
