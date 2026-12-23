@@ -1,5 +1,6 @@
 **/node_modules
 **/dist
+**/dist-tools
 **/.next
 **/coverage
 **/*.tsbuildinfo
@@ -11,3 +12,4 @@
 .agents
 docs
 *.log
+apps/api/storage

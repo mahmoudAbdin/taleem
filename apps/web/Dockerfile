@@ -20,6 +20,8 @@ CMD ["npm", "run", "dev", "--", "--hostname", "0.0.0.0"]
 FROM deps AS build
 COPY apps/web apps/web
 ENV NEXT_TELEMETRY_DISABLED=1
+ARG NEXT_PUBLIC_API_URL=http://localhost:4000
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
 RUN npm run build --workspace apps/web
 
 # ---- runtime: only the standalone server, non-root user ----

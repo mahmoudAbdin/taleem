@@ -18,10 +18,10 @@ BMAD Method 7.2.1 is installed for Claude Code as skills in `.claude/skills/`. E
 
 1. **Mary**: refine [project-brief.md](../project-brief.md) and answer its open questions.
 2. **John**: write the PRD.
-3. **Sally**: user flows and screens for teachers and students (web first, mobile in mind).
+3. **Sally**: the logo and [design guide](../branding/DESIGN.md) (done). Screens are not designed in advance; they are built in code from the guide.
 4. **Winston**: architecture (database, media storage and streaming, payments, auth), following [API conventions](../architecture/api-conventions.md).
 5. **Sofia**: break the PRD into epics and stories.
-6. **Amelia**: build the stories one by one.
+6. **Amelia**: build the stories one by one, following the design guide for every screen.
 
 Save every planning document under `docs/` and record each step in [dev-log.md](../dev-log.md).
 

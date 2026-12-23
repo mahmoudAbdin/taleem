@@ -1,26 +1,50 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* Values from docs/branding/DESIGN.md. Change them there first. */
+@theme {
+  --color-*: initial;
+  --color-primary: #0d3b2e;
+  --color-accent: #f6c02d;
+  --color-accent-on-light: #d79a00;
+  --color-ink: #0b241d;
+  --color-muted: #466056;
+  --color-background: #f2f6f2;
+  --color-surface: #ffffff;
+  --color-surface-soft: #dce8e0;
+  --color-on-primary: #ffffff;
+  --color-error: #b3261e;
+  --color-transparent: transparent;
+  --color-current: currentcolor;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --font-sans: var(--font-plex), Tahoma, Arial, sans-serif;
+  --radius-sm: 4px;
+  --radius-md: 8px;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --text-small: 14px;
+  --text-small--line-height: 1.6;
+  --text-label: 16px;
+  --text-label--line-height: 1.5;
+  --text-body: 17px;
+  --text-body--line-height: 1.7;
+  --text-title: 22px;
+  --text-title--line-height: 1.4;
+  --text-heading: 32px;
+  --text-heading--line-height: 1.4;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-background);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.bg-primary :focus-visible {
+  outline-color: var(--color-accent);
 }

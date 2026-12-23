@@ -4,6 +4,152 @@ Every step taken on Taleem, newest first. Each entry says **what** was done, **w
 
 ---
 
+## 2026-12-23 — Step 17: E01 Accounts built
+
+**Why:** E01 is the first epic; everything else needs accounts.
+
+**What changed**
+- **Services:** PostgreSQL 18, Redis 8 and Mailpit (test email inbox) in both Docker files; a `migrate` step in the production-like one; `.env.example` files. See the [Docker guide](guides/docker.md).
+- **API:** sign-up as student or teacher, verification by 6-digit code or link, login, password reset, profile, email and password change, signed-in devices, admin invitations, two-step login for admins, attempt limits, emails in Arabic and English through a queue, daily deletion of accounts unverified for 30 days. Rules: [accounts and security](architecture/accounts-and-security.md).
+- **Website:** start page, sign-up, verify email, login with second step, forgotten and new password, my account, admin join and admin invitations, in Arabic (right-to-left) and English. The create-next-app page is gone. Languages: [ADR 0011](decisions/0011-website-languages.md).
+- **Conventions:** the error shape is fixed, and role rules are described, in the [API conventions](architecture/api-conventions.md). New form rules in [DESIGN.md](branding/DESIGN.md).
+
+**Commands**
+
+```powershell
+npx -y npm@11 install @nestjs/authentication @nestjs/authorization @nestjs/bullmq @nestjs/config @nestjs/drizzle @nestjs/mail bullmq drizzle-orm@1.0.0-rc.6 ioredis pg zod @zxcvbn-ts/language-common -w apps/api
+```
+
+```powershell
+npm run db:generate -w apps/api -- --name accounts
+```
+
+```powershell
+npm run test:e2e -w apps/api
+```
+
+**Checked**
+- 7 unit and 53 end-to-end tests pass against real PostgreSQL and Redis, including NestJS's own store tests with requests racing each other. Lint (in the container), types and both builds are clean.
+- By hand in the browser: sign-up, code and link verification, login, password reset, email change and sign-out in Arabic at phone width and desktop; admin join, authenticator setup, recovery-code login and invitation in English at desktop width.
+- The production-like stack, started from empty: migration, sign-up, emails and the first-admin command.
+
+**Problems found and fixed**
+- In Docker no email was sent: the mail package refuses unencrypted connections except to `localhost`. Mailpit is now the only exception.
+- `db:migrate` and `admin:invite` rebuilt `dist` and broke a running dev API. They now build into `dist-tools`.
+- Next.js keeps earlier pages alive, so one person's data could show to the next on a shared phone. Signing in, up or out now loads a fresh page.
+- The guide's `down -v` after adding a package would have deleted the database. It now removes only the `node_modules` volumes.
+- `npm install` with npm 10 damaged the lockfile; npm 11 is needed. `@nestjs/throttler` does not support NestJS 12, so the limits are our own.
+
+**Not done:** no real email service or domain yet, no test on real phones or in Sudan, no bearer tokens (they come with the mobile app). Drizzle is a release candidate (1.0.0-rc.6), pinned exactly: move to 1.0 when it is out.
+
+---
+
+## 2026-12-23 — Step 16: Login and account security settled
+
+**Why:** E01 Accounts is built first and needed limits, sessions, admin accounts and email decided.
+
+**What changed**
+- New [accounts, login and security design](architecture/accounts-and-security.md) and [ADR 0010](decisions/0010-login-and-account-security.md).
+- **Changed from the earlier plan:** the website uses cookie sessions instead of bearer tokens, because a lost refresh reply on a weak connection can sign students out. Mobile still uses bearer tokens. Updated in [AGENTS.md](../AGENTS.md), [API conventions](architecture/api-conventions.md) and ADR 0005.
+- [PRD](initiative-taleem-v1/prd-taleem-v1/prd-taleem-v1.md) 1.8.0: admins join by invitation; OQ-5 partly settled; new OQ-9 on students under 18. Epics PDF rebuilt from its HTML with headless Edge.
+
+**Checked:** package features, NIST rules and email prices read on their own pages; links resolve. **Not checked:** nothing is built. The refresh-token, two-step login and recovery-code details came from an automatic summary of the NestJS page, so confirm them when coding E01.
+
+---
+
+## 2026-12-23 — Step 15: Screens are built in code from the design guide
+
+**Why:** The founder decided not to design screens before development. The design guide is enough to build from.
+
+**What changed:** new rule in [AGENTS.md](../AGENTS.md); the planned order in the [BMAD guide](guides/bmad.md) no longer has a screen design step. The draft home, lesson and sign-up screens on the design canvas are examples only, not requirements.
+
+**Checked:** links resolve.
+
+---
+
+## 2026-12-23 — Step 14: PostgreSQL chosen as the database, with Drizzle
+
+**Why:** Accounts (E01) are built first and need a database.
+
+**What changed:** new [ADR 0009](decisions/0009-postgresql-database.md): PostgreSQL 18 through Drizzle (`@nestjs/drizzle`), with rules for money, IDs, migrations and Arabic search. The [media and performance design](architecture/media-and-performance.md) now points to it.
+
+**Checked:** links resolve. **Not done yet:** nothing is installed. PostgreSQL goes into the Docker files when E01 starts. Open: production hosting.
+
+---
+
+## 2026-12-23 — Step 13: Storage made configurable: local folder in development, R2 in production
+
+**Why:** Development should work without a Cloudflare account, using a folder on the app server.
+
+**What changed**
+- [Media and performance design](architecture/media-and-performance.md#development-and-production-storage): the `STORAGE_DRIVER` setting (`local` or `r2`), all settings, the rules, and what local storage cannot test.
+- [ADR 0008](decisions/0008-media-storage-and-streaming.md) and [API conventions](architecture/api-conventions.md) updated to match.
+- `apps/api/storage/` added to `.gitignore` and `.dockerignore`, so uploaded files are never committed or built into an image.
+
+**Checked:** the `@nestjs/storage` documentation describes both drivers, named storage areas and signed links on both; upload in parts is S3 only. **Not built yet:** the settings go into `.env.example`, the Docker files and the Docker guide with the code, in E02.
+
+---
+
+## 2026-12-23 — Step 12: Cloudflare R2 approved; photo and ID document storage added
+
+**Why:** The founder approved the media design and asked for photos and ID documents to be covered.
+
+**What changed**
+- [ADR 0008](decisions/0008-media-storage-and-streaming.md) is **Accepted**; the [PRD](initiative-taleem-v1/prd-taleem-v1/prd-taleem-v1.md) (1.7.0) marks OQ-4 as settled, with three checks left before E03.
+- [Media and performance design](architecture/media-and-performance.md), new section 6: four separate buckets, public photos with hidden details removed, and private ID documents with 5-minute links, a record of every view, and automatic deletion.
+
+**Checked:** links in the changed files resolve. **Still open:** how long to keep ID documents (proposed: 30 days after the decision). No Cloudflare account exists and nothing is built.
+
+---
+
+## 2026-12-23 — Step 11: Media and performance design (Winston, architect) — proposed
+
+**Why:** Video and audio for many students is the heaviest part of Taleem, and PRD OQ-4 must be settled before E03.
+
+**What changed**
+- New [media and performance design](architecture/media-and-performance.md): uploading, conversion, streaming, speed targets, load and cost.
+- New [ADR 0008](decisions/0008-media-storage-and-streaming.md), status **Proposed**. The PRD still lists OQ-4 as open until it is approved.
+
+**Checked:** prices, limits and terms read on the providers' own pages; costs calculated by script from the assumptions in the document. **Not tested:** nothing has been built, and no service has been tried from inside Sudan.
+
+---
+
+## 2026-12-23 — Step 10: Logo, brand guide and sign-up designs (Sally, UX designer)
+
+**Why:** Screens need one agreed look before they are built. See [ADR 0007](decisions/0007-brand-and-visual-direction.md).
+
+**What changed**
+- Seven logo and design options drawn; the founder chose **option 6**: an open book with the two dots of ت, in dark green and gold.
+- [Brand and design guide](branding/taleem-brand-guide.pdf) (9 pages) for people, with its [HTML source](branding/taleem-brand-guide.html).
+- [DESIGN.md](branding/DESIGN.md): the same rules as exact values. `_bmad/config.toml` now points `design_system` to it, so the BMAD agents follow it.
+- Logo files in `docs/branding/logos/`: SVG marks and app icon, PNG logos with the name.
+- Draft screens for sign-up, entering the code, wrong code, expired link, email verified, and the email itself, on the [design canvas](https://claude.ai/artifact/FVWRPunMNbNfrxwHBny4p4) (private to the founder).
+
+**Commands:** the guide is printed from its HTML with headless Chrome (`chrome --headless --no-pdf-header-footer --print-to-pdf=<file> <page.html>`).
+
+**Checked:** every guide page and screen viewed as a picture; text contrast calculated for the main colour pairs (all 6.3:1 or higher, gold on white marked as not allowed).
+
+**Still open:** a check for similar logos and trademarks, a vector version of the logo with the name, English screens, and expiry times for the code and link.
+
+---
+
+## 2026-12-23 — Step 9: Sign-up changed to email and password (PRD review)
+
+**Why:** The founder reviewed the v1 features and changed how accounts work: email and password, not phone number and SMS code. See [ADR 0006](decisions/0006-email-password-sign-up.md).
+
+**What changed**
+- [PRD](initiative-taleem-v1/prd-taleem-v1/prd-taleem-v1.md) 1.6.0: E01, CAP-1, the v1 scope, the Account noun, the outside systems and OQ-5 now describe email and password sign-up. The user verifies the email after sign-up with a 6-digit code or a link. The email provider replaces the SMS provider.
+- Password reset by email added to E01, because password login needs it.
+- [Epics PDF](initiative-taleem-v1/prd-taleem-v1/taleem-v1-epics.pdf) rebuilt with the new sign-up text.
+- [API conventions](architecture/api-conventions.md): sign-up method added to the authentication section.
+- New ADR 0006.
+
+**Commands:** the PDF was printed from an HTML page with headless Chrome (`chrome --headless --no-pdf-header-footer --print-to-pdf=<file> <page.html>`).
+
+**Checked:** no phone or SMS sign-up text is left outside this log and ADR 0006; links in the changed files resolve; both PDF pages checked by eye.
+
+---
+
 ## 2026-12-21 — Step 8: PRD for Taleem v1 (John, product manager)
 
 **Why:** The brief says why and for whom; the architect and product owner need the contract the epics build under: outcomes, rules nobody may break, shared data, and how the work splits.

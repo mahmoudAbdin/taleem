@@ -15,3 +15,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## This app
+
+- Every page is in `src/app/[lang]/` and gets its language and texts from `getTexts(params)`. Add texts to both `src/i18n/ar.ts` and `en.ts`.
+- Use the pieces in `src/components/ui.tsx` and the colour names in `src/app/globals.css`, which follow `docs/branding/DESIGN.md`. Other Tailwind colours are switched off.
+- Use `start`/`end` spacing (`ps-`, `me-`, `border-s-`), never `left`/`right`, so Arabic and English both work.
+- Call the API only through `src/lib/api.ts`. No business rules here: the API decides.
+- Next.js keeps earlier pages alive in the background. When the signed-in person changes, use `openFresh()`, not the router.

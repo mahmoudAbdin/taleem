@@ -1,11 +1,66 @@
 # Taleem — production-like stack.
 #   docker compose up --build
-# Web: http://localhost:3000   API: http://localhost:4000
-# Database, media storage, etc. are added here once the architecture is decided.
+# Web: http://localhost:3000   API: http://localhost:4000   Test inbox: http://localhost:8025
+# Needs a .env file next to this one with the secrets: copy .env.example and fill it in.
 
 name: taleem
 
 services:
+  # Database. On the host it is on port 5433, so it doesn't clash with a PostgreSQL already installed.
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: taleem
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env}
+      POSTGRES_DB: taleem
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U taleem -d taleem"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  # Queue (emails, clean-up jobs) and attempt limits.
+  redis:
+    image: redis:8-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    ports:
+      - "127.0.0.1:6380:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  # Test inbox: every email lands here instead of reaching a real person. http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
+    restart: unless-stopped
+
+  # Applies database migrations once, before the API starts.
+  migrate:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: runtime
+    image: taleem-api
+    command: ["node", "dist/database/migrate.js"]
+    environment:
+      DATABASE_URL: postgres://taleem:${POSTGRES_PASSWORD}@postgres:5432/taleem
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   api:
     build:
       context: .
@@ -15,6 +70,14 @@ services:
     environment:
       PORT: 4000
       CORS_ORIGINS: http://localhost:3000 # comma-separated browser origins allowed to call the API
+      NODE_ENV: production
+      WEB_URL: http://localhost:3000
+      DATABASE_URL: postgres://taleem:${POSTGRES_PASSWORD}@postgres:5432/taleem
+      REDIS_URL: redis://redis:6379
+      SMTP_URL: ${SMTP_URL:-smtp://mailpit:1025}
+      MAIL_FROM: ${MAIL_FROM:-Taleem <no-reply@taleem.test>}
+      AUTH_SECRET: ${AUTH_SECRET:?see .env.example}
+      TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:?see .env.example}
     ports:
       - "4000:4000"
     healthcheck:
@@ -22,6 +85,11 @@ services:
       interval: 10s
       timeout: 3s
       retries: 5
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
     restart: unless-stopped
 
   web:
@@ -29,6 +97,8 @@ services:
       context: .
       dockerfile: apps/web/Dockerfile
       target: runtime
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:4000 # built into the browser code
     image: taleem-web
     environment:
       PORT: 3000
@@ -38,3 +108,7 @@ services:
       api:
         condition: service_healthy
     restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:

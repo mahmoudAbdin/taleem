@@ -9,7 +9,18 @@ Requires **Docker Desktop** running. All commands run from the repository root.
 | `docker-compose.dev.yml` | Day-to-day development | Your `apps/api` and `apps/web` folders are mounted into the containers | Yes |
 | `docker-compose.yml` | Production-like test, and the base for deployment | Compiled into the image at build time | No, rebuild |
 
-Both run the API on **http://localhost:4000** and the website on **http://localhost:3000**, so run only one stack at a time.
+Both run the API on **http://localhost:4000**, the website on **http://localhost:3000** and the test email inbox on **http://localhost:8025**, so run only one stack at a time.
+
+## Services
+
+| Service | What it is for | Port on your computer (dev) |
+|---|---|---|
+| `postgres` | PostgreSQL 18, all data ([ADR 0009](../decisions/0009-postgresql-database.md)) | 5433 (user, password and database: `taleem`) |
+| `redis` | Queues (emails, daily clean-up) and attempt limits | 6380 |
+| `mailpit` | Catches every email. Nothing reaches real people | 8025 (inbox), 1025 (SMTP) |
+| `migrate` | Production-like stack only: updates the database, then exits | |
+
+Ports 5433 and 6380 avoid a PostgreSQL or Redis already installed on the computer.
 
 ## Development stack
 
@@ -39,15 +50,31 @@ docker compose -f docker-compose.dev.yml down
 
 ### After adding or removing an npm package
 
-`node_modules` lives in Docker volumes, not your folder. After `npm install <pkg> -w apps/api` (or `apps/web`), rebuild and recreate the volumes:
+`node_modules` lives in Docker volumes, not your folder. After `npm install <pkg> -w apps/api` (or `apps/web`), delete those two volumes and rebuild:
 
 ```powershell
-docker compose -f docker-compose.dev.yml down -v
+docker compose -f docker-compose.dev.yml down
+```
+
+```powershell
+docker volume rm taleem-dev_api_node_modules taleem-dev_web_node_modules
 ```
 
 ```powershell
 docker compose -f docker-compose.dev.yml up -d --build
 ```
+
+**Don't use `down -v`** unless you want an empty database: it deletes that volume too.
+
+### Changing the database
+
+Edit `apps/api/src/database/schema.ts`, then make a migration and read its SQL before using it:
+
+```powershell
+npm run db:generate -w apps/api -- --name what-changed
+```
+
+The dev API applies new migrations when it starts. Without Docker: `npm run db:migrate -w apps/api`. Never edit a migration that others already ran.
 
 ### Running tools inside the containers
 
@@ -65,13 +92,19 @@ docker compose -f docker-compose.dev.yml exec api npx oxlint src/ test/
 
 Note: on this Windows machine an Application Control policy blocks oxlint's native binary, so lint runs in the container. The `--type-aware` rules in `npm run lint` need a glibc-based image and don't run on the Alpine image yet.
 
+The end-to-end tests make their own temporary databases and don't touch your data.
+
 ## Production-like stack
+
+Copy `.env.example` to `.env` once and fill in its three secrets. Changing them later signs out nobody, but a new `TOTP_ENCRYPTION_KEY` makes admins' authenticator apps stop working, and PostgreSQL keeps its first password.
 
 ```powershell
 docker compose up --build
 ```
 
 - The web container starts only after the API's health check (`/health`) passes.
+- `migrate` runs before the API starts.
+- Invite the first admin: `docker compose exec api node dist/admin/invite-first-admin.js you@example.com en`.
 - Containers run as the non-root `node` user.
 - The web image uses Next.js standalone output (only the files the server needs).
 
@@ -94,11 +127,17 @@ docker build -f apps/api/Dockerfile -t taleem-api .
 |---|---|---|---|
 | `PORT` | api | 4000 | Port the API listens on |
 | `CORS_ORIGINS` | api | `http://localhost:3000` | Browser origins allowed to call the API, comma-separated |
+| `WEB_URL` | api | none | Address of the website, used in email links |
+| `DATABASE_URL`, `REDIS_URL` | api | none | Connections |
+| `SMTP_URL`, `MAIL_FROM` | api | Mailpit in Docker | Email service and sender. Encryption is required, except to Mailpit |
+| `AUTH_SECRET`, `TOTP_ENCRYPTION_KEY` | api | none | Secrets, 32 characters or more |
+| `TRUST_PROXY` | api | 0 | How many proxies stand in front of the API. **Must be right in production**, or attempt limits see every visitor as one address |
+| `NEXT_PUBLIC_API_URL` | web, **at build time** | `http://localhost:4000` | Where the browser finds the API |
 | `PORT` | web | 3000 | Port the website listens on |
 | `TSC_WATCHFILE`, `TSC_WATCHDIRECTORY` | api (dev only) | polling | Make file watching work through Windows mounts |
 | `WATCH_POLL_INTERVAL_MS` | web (dev only) | 1000 | Same, for Next.js; see `apps/web/next.config.ts` |
 
-Secrets will go in a `.env` file that is never committed (see `apps/api/.env.example`).
+The API stops at startup and names any missing setting. Secrets go in a `.env` file that is never committed: `.env` for Docker, `apps/api/.env` for running without it. The dev stack has fixed, public development secrets.
 
 ## Troubleshooting
 

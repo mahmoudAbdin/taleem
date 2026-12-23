@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-tools/
 .next/
 out/
 coverage/
@@ -9,3 +10,5 @@ coverage/
 *.log
 .DS_Store
 *.tsbuildinfo
+# Uploaded files in development (STORAGE_DRIVER=local)
+apps/api/storage/

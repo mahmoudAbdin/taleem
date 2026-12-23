@@ -8,6 +8,18 @@ const nextConfig: NextConfig = {
   ...(process.env.WATCH_POLL_INTERVAL_MS && {
     watchOptions: { pollIntervalMs: Number(process.env.WATCH_POLL_INTERVAL_MS) },
   }),
+  // Arabic first. The language link in the header switches to English.
+  redirects: async () => [{ source: "/", destination: "/ar", permanent: false }],
+  headers: async () => [
+    {
+      source: "/:path*",
+      headers: [
+        { key: "Content-Security-Policy", value: "frame-ancestors 'none'" }, // no other site can put ours in a frame
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      ],
+    },
+  ],
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

@@ -21,7 +21,7 @@ Taleem/
 
 ## Quick start (Docker)
 
-Requires Docker Desktop running.
+Requires Docker Desktop running. It also starts PostgreSQL, Redis and a test email inbox.
 
 Development, with hot reload (edit files on your machine, the apps reload):
 
@@ -29,7 +29,7 @@ Development, with hot reload (edit files on your machine, the apps reload):
 docker compose -f docker-compose.dev.yml up --build
 ```
 
-Production-like build:
+Production-like build (first copy `.env.example` to `.env` and fill in its secrets):
 
 ```powershell
 docker compose up --build
@@ -40,6 +40,7 @@ Then open:
 | What | URL |
 |---|---|
 | Website | http://localhost:3000 |
+| Test email inbox (all emails arrive here) | http://localhost:8025 |
 | API health check | http://localhost:4000/health |
 | API docs (Swagger UI) | http://localhost:4000/api/docs |
 | OpenAPI contract (JSON) | http://localhost:4000/api/docs-json |
@@ -50,10 +51,22 @@ More detail: [docs/guides/docker.md](docs/guides/docker.md).
 
 ## Quick start (without Docker)
 
-Requires Node.js 24.
+Requires Node.js 24. PostgreSQL, Redis and the test inbox still run in Docker.
 
 ```powershell
 npm install
+```
+
+```powershell
+Copy-Item apps/api/.env.example apps/api/.env
+```
+
+```powershell
+docker compose -f docker-compose.dev.yml up -d postgres redis mailpit
+```
+
+```powershell
+npm run db:migrate -w apps/api
 ```
 
 ```powershell
@@ -62,6 +75,14 @@ npm run dev:api
 
 ```powershell
 npm run dev:web
+```
+
+## First admin
+
+Admins are invited, never self-registered. This prints the invitation link for the first one, and works only while there is no admin:
+
+```powershell
+docker compose -f docker-compose.dev.yml exec api npm run admin:invite -- you@example.com en
 ```
 
 ## Documentation

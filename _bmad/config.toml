@@ -3,7 +3,7 @@ project_name = "Taleem"
 output_folder = "{project-root}/docs"
 
 [modules.core-tools]
-design_system = ""
+design_system = "{project-root}/docs/branding/DESIGN.md"
 
 [modules.method]
 repo_topology = "monorepo"

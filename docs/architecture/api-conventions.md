@@ -14,19 +14,23 @@ The Taleem API serves the **website now** and a **mobile app later**. Every endp
 
 - Swagger UI: `/api/docs`. Machine-readable contract: `/api/docs-json`.
 - Every endpoint documents its request and response shapes (`@nestjs/swagger` decorators or schemas), so web and mobile API clients can be **generated** from the contract instead of hand-written.
+- Input is checked with Zod schemas, `@Body({ schema })`, which also document the request. `responseSchema()` does the same for replies.
 - Controllers return plain response objects (DTOs), never database rows.
 
-## 3. Authentication (to be built)
+## 3. Authentication
 
-- Clients send **`Authorization: Bearer <access token>`**. This works the same for browsers and mobile apps; we don't rely on browser-only cookies.
-- Short-lived access token plus a long-lived **refresh token** that can be revoked per device (each phone or browser is a session the user can sign out of).
-- Exact design (JWT library, token storage on web) is decided by the architect during BMAD planning and recorded as an ADR.
+- Users sign up and log in with **email and password**, then verify the email with a **6-digit code or a link** ([ADR 0006](../decisions/0006-email-password-sign-up.md)). Both go through the API, so web and mobile clients can use either.
+- **Website:** a session kept in the database, with its ID in a protected cookie. **Mobile app:** `Authorization: Bearer <access token>`, plus a refresh token. Every endpoint will accept either, so no feature depends on the browser. **Built now:** the website session. Bearer tokens are added with the mobile app.
+- Each phone or browser is a session the user can see and sign out of.
+- Every route needs sign-in unless it is marked `@Public()`, and is refused unless it says who may use it: `@Can.Anyone()` for any signed-in person, or `@Can(SomePolicy, 'action')`.
+- Changes sent from a website that is not in `CORS_ORIGINS` are refused.
+- Full rules: [Accounts, login and security](accounts-and-security.md) ([ADR 0010](../decisions/0010-login-and-account-security.md)).
 
 ## 4. Mobile-friendly responses
 
 - **Pagination** on every list endpoint (`?limit=&cursor=`), never unbounded lists: mobile networks are slow.
-- **Media** (video and audio lessons) is never streamed through the API. The API returns a **short-lived signed URL** to the storage or streaming service, which the web player and mobile player both use. Adaptive streaming (HLS) suits mobile networks.
-- **Errors** use one JSON shape for every endpoint (to be fixed when the first feature endpoint is built) with a stable machine-readable `code`, so apps can show translated messages.
+- **Media** (video and audio lessons) is never streamed through the API in production (development uses [local storage](media-and-performance.md#development-and-production-storage)). The API returns a **short-lived signed URL** to the storage or streaming service, which the web player and mobile player both use. Adaptive streaming (HLS) suits mobile networks.
+- **Errors** use one JSON shape: `{ "statusCode", "message", "errorCode", "details" }`. Apps translate the stable `errorCode`; `message` is English, for developers. `details` holds extras such as `retryAfter` in seconds. All codes are in [`api-error.ts`](../../apps/api/src/common/api-error.ts). Plain input mistakes (400) have no `errorCode`.
 - Dates in ISO 8601 UTC; money as integer minor units plus currency code (e.g. `{ "amount": 4900, "currency": "AED" }`).
 
 ## 5. Payments (to be decided)

@@ -1,10 +1,10 @@
 ---
 title: "Taleem v1 — PRD"
 template: prd
-version: 1.5.0
+version: 1.8.0
 status: final
 created: "2026-12-21"
-updated: "2026-12-21"
+updated: "2026-12-23"
 sources:
   - docs/project-brief.md
   - docs/architecture/api-conventions.md
@@ -70,7 +70,7 @@ sources:
 
 **In v1** (web, Arabic and English, Sudan Certificate only)
 
-- Phone-number sign-up and login for students, teachers and admins; a basic student profile.
+- Email and password sign-up for students and teachers, with email verification; admins join by invitation; a basic student profile.
 - Teacher profiles, approved by Taleem after an ID check and a sample lesson.
 - Search by teacher, course and subject.
 - Courses of recorded video and audio lessons, with free trial lessons.
@@ -119,7 +119,7 @@ sources:
 
 | Noun | What it is | Main states | Record held by |
 |---|---|---|---|
-| **Account** | A person who signs in with a phone number verified by SMS, with one role: student, teacher or admin | unverified, active, suspended | Taleem API |
+| **Account** | A person who signs in with a verified email address and a password, with one role: student, teacher or admin | unverified, active, suspended | Taleem API |
 | **Teacher profile** | A teacher's public page: bio, school, subjects, experience, photo | draft, pending approval, approved, rejected | Taleem API |
 | **Subject** | A Sudan Certificate subject, used for search | — | Taleem API |
 | **Course** | A teacher's structured set of lessons in one subject | draft, published, unpublished, removed | Taleem API |
@@ -150,8 +150,8 @@ erDiagram
 | System | What crosses | Owner of the other side |
 |---|---|---|
 | Local payment provider(s) | Student payments in; teacher payouts out | Provider (to be chosen) |
-| Media storage and streaming | Lesson uploads in; expiring playback links out | Service (to be chosen by the architect) |
-| SMS provider | Sign-up and login codes, receipts, notices | Provider (to be chosen) |
+| Media storage and streaming | Lesson, photo and ID document uploads in; expiring playback links out | Cloudflare R2 ([ADR 0008](../../decisions/0008-media-storage-and-streaming.md)) |
+| Email provider | Verification codes and links, password resets, receipts, notices | Provider (to be chosen) |
 
 ## Journeys
 
@@ -164,7 +164,7 @@ erDiagram
 
 | ID | Capability | Owning Epics | OKRs Moved |
 |---|---|---|---|
-| **CAP-1 — Phone identity and roles** | Sign-up, login and roles by verified phone number | E01 | OKR-1, OKR-2 |
+| **CAP-1 — Email identity and roles** | Sign-up, login and roles by verified email and password | E01 | OKR-1, OKR-2 |
 | **CAP-2 — Teacher profiles and approval** | Public teacher pages, checked by Taleem before going live | E02, E06 | OKR-1 |
 | **CAP-3 — Discovery** | Finding teachers and courses by subject | E02 | OKR-2 |
 | **CAP-4 — Course and media publishing** | Creating courses and uploading video and audio lessons | E03 | OKR-1, OKR-5 |
@@ -178,10 +178,10 @@ erDiagram
 **Build order:** the teacher side first, so teachers can build profiles, record and upload, and be approved before students arrive: **E01 → E02 → E03 → E06**, then **E05 → E04**. E02 delivers teacher profiles first and student search with it. **First epic: E01 Accounts.**
 
 ### E01: Accounts
-- **Owns:** CAP-1. Students, teachers and admins sign up and log in with a verified phone number.
-- **Done when:** a new user signs up with an SMS code, logs in on another device and sees the role they chose.
+- **Owns:** CAP-1. Students and teachers sign up with an email address and password, and verify the email after sign-up. Admins join by invitation only and use two-step login.
+- **Done when:** a new user signs up with email and password, verifies the email with the 6-digit code or, on another account, with the link, logs in on another device and sees the role they chose; an invited admin logs in with two steps.
 - **Moves:** OKR-1, OKR-2. **Needs:** nothing.
-- **Saved for this epic:** sign-up by phone number, verified by SMS. A basic student profile. Students can opt out of profile-view sharing (INV-9).
+- **Saved for this epic:** sign-up by email and password. After sign-up the user verifies the email in either of two ways: a 6-digit one-time code (OTP) or a link. An account stays unverified until then, and cannot subscribe, upload lessons or ask for teacher approval. Limits and expiry times: [accounts and security design](../../architecture/accounts-and-security.md). A user who forgets the password resets it by email. A basic student profile. Students can opt out of profile-view sharing (INV-9).
 
 ### E02: Teacher profiles and search
 - **Owns:** CAP-2 (with E06), CAP-3. A teacher builds a public profile; students search by teacher, course and subject.
@@ -217,11 +217,12 @@ erDiagram
 | **OQ-1 — Payment provider** | Which local provider(s) take payments and send payouts | User with Winston (architect) | Before E05 |
 | **OQ-2 — Currency and prices** | Currency (SDG?), price ranges, handling inflation | User | Before E05 |
 | **OQ-3 — Refunds** | When a student gets money back, and who pays for it; the answer must keep INV-1 true | User | Before E05 |
-| **OQ-4 — Media service** | Where lessons are stored and streamed; link expiry time | Winston | Before E03 |
-| **OQ-5 — SMS provider** | Which provider sends codes in Sudan | Winston | Before E01 |
+| **OQ-4 — Media service** | **Settled:** Cloudflare R2, links expire after 2 hours ([design](../../architecture/media-and-performance.md)). Still needed: legal advice on sanctions, Cloudflare's written confirmation, and a test from Sudan | User with Winston | Before E03 |
+| **OQ-5 — Email provider** | **Partly settled** ([design](../../architecture/accounts-and-security.md)): code 15 minutes, link 24 hours; Resend recommended. Still needed: confirm the provider and domain, and test delivery to Sudan | User with Winston | Before E01 goes live |
 | **OQ-6 — Schools** | Partners or competitors; can a school contract stop a teacher selling online | User | Before launch |
 | **OQ-7 — National platform** | Whether the Ministry of Education or other partners are needed | User | After v1 |
 | **OQ-8 — App store payments** | How mobile in-app purchase fees fit the 70% rule (INV-1) | User with Winston | Before the mobile app |
+| **OQ-9 — Students under 18** | Whether a parent's consent is needed, and what data may be stored | User, with legal advice | Before launch |
 
 **Risks**
 

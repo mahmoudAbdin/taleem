@@ -1,19 +1,67 @@
 # Taleem — development stack with hot reload (source code is mounted into the containers).
 #   docker compose -f docker-compose.dev.yml up --build
-# Web: http://localhost:3000   API: http://localhost:4000
+# Web: http://localhost:3000   API: http://localhost:4000   Test inbox: http://localhost:8025
 # Edit files on your machine; the apps reload inside the containers.
 
 name: taleem-dev
 
 services:
+  # Database. On the host it is on port 5433, so it doesn't clash with a PostgreSQL already installed.
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: taleem
+      POSTGRES_PASSWORD: taleem
+      POSTGRES_DB: taleem
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U taleem -d taleem"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # Queue (emails, clean-up jobs) and attempt limits.
+  redis:
+    image: redis:8-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    ports:
+      - "127.0.0.1:6380:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # Test inbox: every email lands here instead of reaching a real person. http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
+
   api:
     build:
       context: .
       dockerfile: apps/api/Dockerfile
       target: dev
+    # Applies new database migrations, then starts with hot reload.
+    command: sh -c "npm run db:migrate && npm run start:dev"
     environment:
       PORT: 4000
       CORS_ORIGINS: http://localhost:3000 # comma-separated browser origins allowed to call the API
+      WEB_URL: http://localhost:3000
+      DATABASE_URL: postgres://taleem:taleem@postgres:5432/taleem
+      REDIS_URL: redis://redis:6379
+      SMTP_URL: smtp://mailpit:1025
+      MAIL_FROM: Taleem <no-reply@taleem.test>
+      # Development values only. Never use them anywhere else.
+      AUTH_SECRET: development-only-auth-secret-0123456789
+      TOTP_ENCRYPTION_KEY: development-only-totp-key-0123456789abcd
       # File watching through Windows bind mounts needs polling:
       TSC_WATCHFILE: DynamicPriorityPolling
       TSC_WATCHDIRECTORY: DynamicPriorityPolling
@@ -23,6 +71,11 @@ services:
       - ./apps/api:/repo/apps/api
       - api_node_modules:/repo/node_modules
       - /repo/apps/api/node_modules
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
 
   web:
     build:
@@ -43,5 +96,7 @@ services:
       - api
 
 volumes:
+  postgres_data:
+  redis_data:
   api_node_modules:
   web_node_modules:
