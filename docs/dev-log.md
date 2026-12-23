@@ -4,6 +4,47 @@ Every step taken on Taleem, newest first. Each entry says **what** was done, **w
 
 ---
 
+## 2026-12-23 — Step 36: An audio player of our own, with sound bars and volume
+
+**Why:** the founder asked for an advanced audio player that shows the volume going up and down. Before, sound lessons used the browser's plain audio bar.
+
+**What changed**
+- **New `components/audio-controls.tsx`:**
+  - Sound bars that rise and fall from a middle line with the lesson's sound. Where hls.js plays the lesson, they read the real sound through the Web Audio API. Its sound comes from the page itself, so the browser allows this.
+  - On iPhones the bars move by themselves: there the address belongs to the media server, and reading it would silence the lesson.
+  - Played bars are dark.
+  - A position bar that also shows what is loaded.
+  - A large play/pause button and back and forward 10 seconds.
+  - Speed, mute and a volume bar. The volume is hidden where the phone keeps it to its own buttons.
+  - Keys: Space or K, M, ←/→, ↑/↓.
+- **`player.tsx`:** sound lessons use these controls instead of the browser's own bar. Videos keep theirs.
+- **Supporting pieces:** five new drawings (skip back, skip forward, volume, low volume, muted); a `.range` style for the bars in `globals.css`; player texts `play`, `pause`, `mute`, `unmute`, `volume` and `position` in Arabic and English.
+- **[DESIGN.md](branding/DESIGN.md):** a new "Audio player" part, and the Player line updated.
+
+**Commands**
+
+```powershell
+docker compose -f docker-compose.dev.yml exec web npx tsc --noEmit
+```
+
+```powershell
+docker compose -f docker-compose.dev.yml exec web npm run lint
+```
+
+**How it was checked:** type check and lint clean. In the browser pane, on the public course page's lesson popup:
+- The lesson starts playing and the middle bars follow its sound (the test file is a single tone).
+- Played bars turn dark.
+- Pause works. M mutes, and the volume drawing and slider follow. ← goes back 10 seconds.
+
+A 20-second test video (made with FFmpeg) was added to the local "الكهرباء للصف الثالث" course. It opens as sound only with the new controls, and "Clear video" shows the picture with the browser's video bar.
+
+**Problems found and fixed**
+- The linter refused state set directly in an effect, so the first reading waits one frame.
+- The controls had the same React key as the audio element, which showed a duplicate-key warning; they now have their own key.
+- The skip buttons were small and were made larger.
+
+---
+
 ## 2026-12-23 — Step 35: Design guide checked on every screen
 
 **Why:** the founder asked to make sure design guide v2 is applied to the whole system.
