@@ -13,6 +13,8 @@
   --color-surface-soft: #dce8e0;
   --color-on-primary: #ffffff;
   --color-error: #b3261e;
+  --color-pine: #1c5a47;
+  --color-leaf: #2b7a61;
   --color-transparent: transparent;
   --color-current: currentcolor;
 
@@ -32,6 +34,17 @@
   --text-heading--line-height: 1.4;
 }
 
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 64px; /* the header stays at the top */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
 body {
   background: var(--color-background);
   color: var(--color-ink);
@@ -48,3 +61,51 @@ body {
 .bg-primary :focus-visible {
   outline-color: var(--color-accent);
 }
+
+/*
+ * Movement, in CSS only. Without it everything stands in its finished state, so people who ask
+ * their device for less motion, and browsers without scroll timelines, miss nothing.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .rise { transform-box: fill-box; transform-origin: bottom; animation: rise 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .sunrise { animation: sunrise 1.2s 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  /* Its own layer, moved by the graphics chip even while the page is busy. */
+  .smooth { will-change: transform; }
+  .paused * { animation-play-state: paused !important; }
+  .pop { animation: pop 0.5s cubic-bezier(0.3, 1.5, 0.6, 1) both; }
+  .wave { animation: wave 3.2s linear infinite; }
+  .playing { transform-origin: left; animation: fill 14s linear infinite; }
+  .draw { stroke-dasharray: 1; animation: draw 1.4s ease-out both; }
+  .stair { animation: stair 0.6s ease-out both; }
+  .float { animation: float 5s ease-in-out infinite; }
+  .swing { animation: swing 2.4s ease-in-out infinite alternate; }
+  .beat { transform-origin: bottom; animation: beat 1.3s ease-in-out infinite alternate; }
+  .bubble { animation: bubble 2.6s ease-in infinite both; }
+  .ring-out::before { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 4px solid var(--color-primary); animation: ring-out 2.4s ease-out infinite; }
+
+  @supports (animation-timeline: view()) {
+    .reveal, .reveal-late { animation: reveal linear both; animation-timeline: view(); animation-range: entry 0% entry min(100%, 260px); }
+    .reveal-late { animation-range: entry 40px entry 300px; }
+    .fill, .typed, .draw-in-view { animation-timeline: view(); animation-range: entry 100% cover 45%; animation-timing-function: linear; animation-fill-mode: both; }
+    .fill { transform-origin: right; animation-name: fill; }
+    [dir="ltr"] .fill { transform-origin: left; }
+    .typed { animation-name: typed; }
+    .draw-in-view { stroke-dasharray: 1; animation-name: draw; }
+    [dir="ltr"] .typed { --hidden: inset(-4px 100% -4px 0); }
+  }
+}
+
+@keyframes rise { from { transform: scaleY(0); } }
+@keyframes sunrise { from { transform: translateY(140px); opacity: 0; } }
+@keyframes pop { from { transform: scale(0.4); opacity: 0; } }
+@keyframes wave { from { transform: translateX(-20%); } to { transform: none; } }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes stair { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
+@keyframes float { 50% { transform: translateY(-10px); } }
+@keyframes swing { from { transform: rotate(36deg); } to { transform: rotate(-36deg); } }
+@keyframes fill { from { transform: scaleX(0); } }
+@keyframes beat { to { transform: scaleY(0.35); } }
+@keyframes bubble { 0% { transform: none; opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(-110px); opacity: 0; } }
+@keyframes ring-out { to { transform: scale(1.5); opacity: 0; } }
+@keyframes reveal { from { transform: translateY(36px); opacity: 0; } }
+@keyframes typed { from { clip-path: var(--hidden, inset(-4px 0 -4px 100%)); } to { clip-path: inset(-4px); } }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Button, ButtonLink, CodeField, Form, Notice, Panel, Problem, TextLink } from "@/components/ui";
+import { Button, ButtonLink, CodeField, EntryPage, Form, Notice, Problem, TextLink } from "@/components/ui";
 import { api, ApiError, errorText, type User } from "@/lib/api";
 import { isSignedOut, useLinkToken, useMe, useRequest } from "@/lib/hooks";
 import type { PageTexts } from "@/lib/page-props";
@@ -9,9 +9,9 @@ import type { PageTexts } from "@/lib/page-props";
 export function VerifyEmail({ lang, t }: PageTexts) {
   const token = useLinkToken();
   return (
-    <Panel title={t.verify.title}>
+    <EntryPage lang={lang} t={t} title={t.verify.title}>
       {token === undefined ? <p>{t.common.loading}</p> : token ? <WithLink lang={lang} t={t} token={token} /> : <WithCode lang={lang} t={t} />}
-    </Panel>
+    </EntryPage>
   );
 }
 
@@ -79,7 +79,7 @@ function WithCode({ lang, t }: PageTexts) {
     <>
       <p>
         {t.verify.sentTo}{" "}
-        <bdi dir="ltr" className="font-bold break-all">
+        <bdi dir="ltr" className="inline-block max-w-full font-bold wrap-anywhere">
           {user.pendingEmail ?? user.email}
         </bdi>
         . {t.verify.either}

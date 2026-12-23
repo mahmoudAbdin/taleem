@@ -15,10 +15,14 @@ export const en: Dictionary = {
     showPassword: 'Show',
     hidePassword: 'Hide',
     retry: 'Try again',
+    subjects: 'Subjects',
+    forStudents: 'For students',
+    forTeachers: 'For teachers',
+    questions: 'Questions',
   },
-  home: {
-    title: 'Sudan Certificate lessons with teachers you trust',
-    text: 'Video and audio courses that work on weak internet. Create your account now, as a student or a teacher.',
+  entry: {
+    title: 'Try a free lesson, then decide',
+    points: ['Teachers reviewed by the Taleem team', 'Watch a lesson, or listen to it', 'No ads, and we never sell your data'],
   },
   fields: {
     name: 'Full name',
@@ -33,14 +37,18 @@ export const en: Dictionary = {
   },
   signUp: {
     title: 'Create your account',
+    text: 'Signing up is free. We will email you a code to verify your address.',
     role: 'I want to',
-    student: 'Learn (student)',
-    teacher: 'Teach (teacher)',
+    student: 'Learn',
+    studentText: 'I am a Sudan Certificate student',
+    teacher: 'Teach',
+    teacherText: 'I am a teacher with courses to publish',
     submit: 'Create account',
     haveAccount: 'Already have an account?',
   },
   signIn: {
     title: 'Log in',
+    text: 'Welcome back.',
     forgot: 'Forgot your password?',
     noAccount: 'No account yet?',
     secondTitle: 'Second step',

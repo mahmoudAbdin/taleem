@@ -12,6 +12,9 @@ colors:
   surface-soft: '#DCE8E0'
   on-primary: '#FFFFFF'
   error: '#B3261E'
+  pine: '#1C5A47'
+  leaf: '#2B7A61'
+  scenery-gold-shade: '#C98F00'
 typography:
   display: { fontFamily: 'IBM Plex Sans Arabic', fontSize: 68px, fontWeight: 700, lineHeight: 1.3 }
   heading: { fontFamily: 'IBM Plex Sans Arabic', fontSize: 32px, fontWeight: 700, lineHeight: 1.4 }
@@ -64,10 +67,13 @@ Logo files are in [logos/](logos/):
 - `{colors.accent}`: main button and highlights on dark green. Never text on a light background: too little contrast.
 - `{colors.accent-on-light}`: only the gold dot of the logo on light backgrounds.
 - `{colors.error}`: errors, always with a written message, never colour alone.
+- `{colors.pine}`, `{colors.leaf}`: the green pyramids, and blocks with white text.
+- `{colors.accent}` may fill a large block on a light background, with `ink` text.
+- `scenery-gold-shade`: only the shaded side of the gold pyramid.
 
 ## Typography
 
-IBM Plex Sans Arabic for Arabic and English, in two weights only (400 and 700), because each weight is data the student pays for. Display text drops to about 40px on phones. No text below 14px.
+IBM Plex Sans Arabic for Arabic and English, in two weights only (400 and 700), because each weight is data the student pays for. Display text drops to about 40px on phones. Section headings on the start page are 44px on wide screens. No text below 14px.
 
 ## Layout & Spacing
 
@@ -87,12 +93,25 @@ Flat. Separate areas with colour and thin lines, not shadows.
 - **Inputs:** visible label above the field; the error message sits under the field.
 - **Email, password and code fields:** typed left-to-right, also in Arabic.
 - **Field errors:** all missing or wrong fields are marked when the form is sent, and the first one gets the cursor.
-- **Password fields:** a Show/Hide button inside the field.
+- **Password fields:** an eye button inside the field, named Show or Hide for screen readers.
+- **Error under a field:** an alert drawing and bold red text.
 - **Messages:** a flat block with a 4px bar at the reading start: green on `surface-soft` for information, red on white for errors.
-- **Choice between two options** (student or teacher): two large tappable blocks; the picked one has a green border, `surface-soft` background and bold text.
-- **Account and form pages:** one column at most 480px wide, also on desktop.
+- **Choice between two options:** two large tappable blocks; the picked one has a thicker green border, `surface-soft` background and bold text. Student or teacher also has a line drawing and one line of explanation.
+- **Entry pages** (sign up, log in, verify, new password): no top bar. The logo stands above the form on white, with the language link opposite, in one column at most 480px wide. From 1024px a dark green half stands beside it with a short promise and the scenery; phones show a strip of scenery at the bottom.
+- **Account and admin pages:** one column at most 480px wide, also on desktop, with forms in white blocks.
+- **Scenery:** pyramids and sun along the bottom edge of a dark green area. Never mirrored, never behind text.
+- **Line drawings:** 24px or 32px, 1.75px lines, in the text colour or `primary`; gold only on dark green.
+- **Start page:** areas in dark green, white and light green, with feature blocks of different sizes in white, gold and greens. It speaks about learning and teachers, not about internet problems. No invented numbers, prices or reviews; sample names and lessons are marked as examples.
 - **Keyboard focus:** a 3px outline, dark green on light backgrounds and gold on dark green.
 - **Playback choice:** audio only comes first, then light video, then clear video.
+
+## Motion
+
+- Movement explains or welcomes: pyramids rise, a phone plays a lesson, a drawing draws itself, blocks appear on scroll. Repeating movement is slow and small.
+- CSS only (`apps/web/src/app/globals.css`), no animation library or video.
+- With "reduce motion" switched on, or in a browser without scroll timelines, content is shown finished. Nothing may depend on an animation to be readable.
+- At the top of the start page a phone rises in front of the sun and plays a lesson, with subject tiles floating slowly around it. Drawings further down move only while they are on the screen. Move whole elements (`transform`, `opacity`), and avoid endless movement inside a large drawing: it can stutter.
+- The logo itself never moves. Forms have no movement except the scenery beside them.
 
 ## Do's and Don'ts
 

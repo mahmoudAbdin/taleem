@@ -4,6 +4,178 @@ Every step taken on Taleem, newest first. Each entry says **what** was done, **w
 
 ---
 
+## 2026-12-23 — Step 24: The first phone returns, with smoother movement
+
+**Why:** after trying four other drawings (Steps 20 to 23), the founder chose the first phone from Step 19, with smoother movement.
+
+**What changed**
+- The phone from Step 19 is back: it rises from the bottom in front of the sun, with a wave on its screen, five lessons and floating subject tiles (`apps/web/src/app/[lang]/_start/hero.tsx`). The 3D phone and its exception in [DESIGN.md](branding/DESIGN.md) are removed.
+- The wave no longer moves inside its drawing. It is a layer of its own that slides by exactly one wave, a little slower than before. The phone, tiles and playback bar are also separate layers (`.smooth` in `globals.css`).
+- The subject drawings start when they are scrolled into view and pause when they leave it (`_start/subjects.tsx`).
+
+**Commands**
+
+```powershell
+npm run build -w apps/web
+```
+
+**Checked**
+- Types, lint and the production build are clean.
+- Measured on the production build in Chrome without a window, at the top of the page: layout calculations in 5 seconds went from 453 to 0 after pausing the unseen drawings. No frame took longer than 7 ms before or after, so the stutter itself was not reproduced here. It must be judged by eye on the founder's screen and on a phone.
+- By hand in the browser: Arabic at 1281px and 375px; a subject drawing starts when scrolled to.
+
+**Problems found and fixed**
+- The pendulum in the subjects section kept swinging while out of sight, which made the browser recalculate the page layout on almost every frame.
+
+---
+
+## 2026-12-23 — Step 23: A 3D phone with a teacher at the board
+
+**Why:** the founder asked for no floating items around the phone, a phone that looks real and 3D, and a teaching board on its screen with an animated stick explaining it.
+
+**What changed**
+- The subject tiles around the phone are removed.
+- The phone is tilted, with a metal side, side buttons, camera, soft shadow and light on the glass. It turns towards the headline in both languages. This is the one exception to the flat style, noted in [DESIGN.md](branding/DESIGN.md).
+- On the screen a stick-figure teacher walks along a board, points with a stick and talks. A 15-second loop explains a wave in three parts: crest, wavelength and amplitude, each with a caption (`apps/web/src/app/[lang]/_start/hero.tsx`, texts in `apps/web/src/i18n/home.ts`).
+- Each moving part is its own layer and only moves, turns or fades, so the browser does not redraw the lesson. CSS only: no image, video or package.
+
+**Commands**
+
+```powershell
+npm run build -w apps/web
+```
+
+**Checked**
+- Types, lint and the production build are clean.
+- By hand in the browser: all three parts of the lesson in Arabic at 1281px; Arabic and English at 375px, no sideways scrolling. Smoothness must be judged by eye on a real screen and phone. The teacher has no sound.
+
+---
+
+## 2026-12-23 — Step 22: The phone returns, centred and floating
+
+**Why:** the founder did not choose the circling subjects from Step 21 and asked for the phone again, floating and centred.
+
+**What changed**
+- The whole phone now floats in the middle of the sun, above the pyramids, instead of being cut off at the bottom. Subject tiles stand still around it (`apps/web/src/app/[lang]/_start/hero.tsx`).
+- The wave on its screen is one wide drawing that slides sideways, and the playback bar is stretched, so the browser moves finished layers instead of redrawing. This is meant to remove the stutter reported before Step 20; it was not measured.
+- The circling animation is removed. Motion rule updated in [DESIGN.md](branding/DESIGN.md).
+
+**Commands**
+
+```powershell
+npm run build -w apps/web
+```
+
+**Checked**
+- Types, lint and the production build are clean.
+- By hand in the browser: Arabic at 1281px and 375px, English at 375px with no sideways scrolling. Smoothness must be judged by eye on a real screen and phone.
+
+---
+
+## 2026-12-23 — Step 21: Subjects circling inside the sun
+
+**Why:** the founder did not like the pyramid of blocks from Step 20 and asked for the same subjects inside the sun, spinning slowly.
+
+**What changed**
+- The six subjects circle inside the sun, one turn a minute, around a graduation cap that stays still. Their names stay upright (`apps/web/src/app/[lang]/_start/hero.tsx`). The falling blocks are gone.
+- Motion rule updated in [DESIGN.md](branding/DESIGN.md).
+
+**Commands**
+
+```powershell
+npm run build -w apps/web
+```
+
+**Checked**
+- Types, lint and the production build are clean.
+- By hand in the browser: Arabic at 1281px at two moments of the turn, and at 375px. Smoothness must be judged by eye on a real screen and phone.
+
+---
+
+## 2026-12-23 — Step 20: New drawing at the top of the start page
+
+**Why:** the founder saw the phone animation stutter. The likely cause is its endless wave, which the browser had to redraw continuously; this was not measured.
+
+**What changed**
+- The phone is replaced by a pyramid that builds itself from the six subjects, with a graduation cap landing on top, in front of the rising sun (`apps/web/src/app/[lang]/_start/hero.tsx`). It fits the headline "Climb to your Sudan Certificate".
+- Each block moves once and rests; only the cap keeps floating slowly. The phone's styles and texts are removed. New rule in [DESIGN.md](branding/DESIGN.md).
+
+**Commands**
+
+```powershell
+npm run build -w apps/web
+```
+
+**Checked**
+- Types, lint and the production build are clean.
+- By hand in the browser: Arabic at 1281px and 375px, finished and halfway through the building; English at 375px has no sideways scrolling. Smoothness itself must be judged by eye on a real screen and phone.
+
+---
+
+## 2026-12-23 — Step 19: Animated start page, and logo above the login form
+
+**Why:** the founder found the start page plain and too focused on weak internet, and asked for richer, animated content. On the login page the top bar should go, with the logo above the form.
+
+**What changed**
+- **Start page rebuilt** around "Climb to your Sudan Certificate" (parts in `apps/web/src/app/[lang]/_start/`): a phone playing a lesson in front of the rising sun; six subjects, each with its own moving drawing; eight student features as blocks with small animations; a calculator for the teacher's 70% and a sample teacher page; four steps that climb like a pyramid, for students or teachers; promises, questions and what comes later. The data-use comparison and the weak-internet texts are gone.
+- **Entry pages** (sign up, log in, verify, new password): no top bar; logo and language link above the form.
+- The header stays at the top while scrolling.
+- Movement is CSS only: no new package. Rules in the new Motion part of [DESIGN.md](branding/DESIGN.md).
+
+The warning in Step 18 still holds: the page describes all of v1, so don't publish it before those features exist. The six subjects and the "later" list still need the founder's confirmation. The calculator shows no currency, because none is chosen (OQ-2).
+
+**Commands**
+
+```powershell
+npm run lint -w apps/web
+```
+
+```powershell
+npm run build -w apps/web
+```
+
+**Checked**
+- Types, lint and the production build are clean.
+- By hand in the browser: the start page in Arabic (375px, 1100px, 1280px) and English (1280px); all six subject drawings; both step lists; the calculator; login at phone and desktop width, sign-up at phone width.
+- Reduced motion was only imitated, by removing the animation rules in the browser: the student and teacher parts showed complete. Not tried with the real device setting, on a real phone, or in Safari or Firefox.
+
+**Problems found and fixed**
+- Scroll animations inside the feature blocks stopped halfway: `overflow: hidden` made each block the scroller they follow. The blocks now use `overflow: clip`.
+
+---
+
+## 2026-12-23 — Step 18: Full start page and new form design
+
+**Why:** the start page only had a title and two buttons, and the founder found the forms poorly designed.
+
+**What changed**
+- **Start page** (`apps/web/src/app/[lang]/page.tsx`): data use per hour with a drawing of the player, eight student features, the teacher side with the 70% share, steps to start, promises, what comes later, questions, and a footer. The header has links to these parts and to login. All drawings are part of the page, so there are no pictures to download.
+- **Entry pages** (sign up, log in, verify, forgotten and new password): white form beside a dark green half with the pyramids; on phones, a strip of pyramids above. Student or teacher is chosen from two blocks with drawings. Fields have clearer focus and errors, an example email, and an eye button for passwords.
+- "Join as a teacher" opens sign-up with *Teach* already picked.
+- New rules in [DESIGN.md](branding/DESIGN.md).
+
+**Before publishing the website:** the page describes the whole of v1, taken from the [PRD](initiative-taleem-v1/prd-taleem-v1/prd-taleem-v1.md). Only accounts (E01) work today. Do not put it online before E02 to E06 are built, or shorten it first. The data figures are the targets in the [media design](architecture/media-and-performance.md); check them against real lessons in E03.
+
+**Commands**
+
+```powershell
+npm run lint -w apps/web
+```
+
+```powershell
+npm run build -w apps/web
+```
+
+**Checked**
+- Types, lint and the production build are clean.
+- By hand in the browser: the start page in Arabic (375px and 1280px) and English (320px and 1920px); sign-up, login and verify pages; empty-form errors; a real sign-up through the new form up to the verify page. The API was not changed.
+
+**Problems found and fixed**
+- On wide screens the pyramids were cut off at the top; the drawing now keeps its shape.
+- On the verify page a long email address broke in the middle of a word.
+
+---
+
 ## 2026-12-23 — Step 17: E01 Accounts built
 
 **Why:** E01 is the first epic; everything else needs accounts.

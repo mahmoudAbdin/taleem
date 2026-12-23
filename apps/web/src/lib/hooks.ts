@@ -13,13 +13,16 @@ function subscribeToHash(change: () => void) {
   return () => window.removeEventListener("hashchange", change);
 }
 
-/** The token after `#` in an email link; `null` without one, `undefined` until the page has loaded. */
-export const useLinkToken = () =>
+/** A value after `#` in the address (`#role=teacher`); `null` without one, `undefined` until the page has loaded. */
+export const useLinkValue = (name: string) =>
   useSyncExternalStore<string | null | undefined>(
     subscribeToHash,
-    () => new URLSearchParams(window.location.hash.slice(1)).get("token"),
+    () => new URLSearchParams(window.location.hash.slice(1)).get(name),
     () => undefined,
   );
+
+/** The token in an email link. */
+export const useLinkToken = () => useLinkValue("token");
 
 /** Runs one request at a time and keeps its error. */
 export function useRequest() {

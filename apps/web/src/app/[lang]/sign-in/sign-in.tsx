@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, CodeField, Field, Form, Panel, TextLink } from "@/components/ui";
+import { Button, CodeField, EntryPage, Field, Form, OtherWay, TextLink } from "@/components/ui";
 import { api, type User } from "@/lib/api";
 import { openFresh, useRequest } from "@/lib/hooks";
 import type { PageTexts } from "@/lib/page-props";
@@ -15,7 +15,7 @@ export function SignIn({ lang, t }: PageTexts) {
 
   if (step !== "password") {
     return (
-      <Panel title={t.signIn.secondTitle}>
+      <EntryPage lang={lang} t={t} title={t.signIn.secondTitle}>
         {step === "app" && <p>{t.signIn.secondText}</p>}
         <Form
           key={step}
@@ -30,11 +30,11 @@ export function SignIn({ lang, t }: PageTexts) {
         <Button look="quiet" onClick={() => setStep(step === "app" ? "recovery" : "app")}>
           {step === "app" ? t.signIn.useRecovery : t.signIn.useApp}
         </Button>
-      </Panel>
+      </EntryPage>
     );
   }
   return (
-    <Panel title={t.signIn.title}>
+    <EntryPage lang={lang} t={t} title={t.signIn.title} text={t.signIn.text}>
       <Form
         t={t}
         submit={t.common.signIn}
@@ -51,12 +51,10 @@ export function SignIn({ lang, t }: PageTexts) {
         <Field t={t} name="email" type="email" label={t.fields.email} autoComplete="email" />
         <Field t={t} name="password" type="password" label={t.fields.password} autoComplete="current-password" />
       </Form>
-      <div>
+      <div className="-mt-3 text-center">
         <TextLink href={`/${lang}/forgot-password`}>{t.signIn.forgot}</TextLink>
-        <p>
-          {t.signIn.noAccount} <TextLink href={`/${lang}/sign-up`}>{t.common.signUp}</TextLink>
-        </p>
       </div>
-    </Panel>
+      <OtherWay question={t.signIn.noAccount} href={`/${lang}/sign-up`} label={t.common.signUp} />
+    </EntryPage>
   );
 }

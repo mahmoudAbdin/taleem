@@ -1,0 +1,47 @@
+const paths = {
+  search: "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13ZM15.5 15.5 21 21",
+  play: "M4 4h16v16H4ZM10 8.5v7l5.5-3.5Z",
+  verified: "M12 3 20 6v6c0 4.500-3.500 7.500-8 9-4.500-1.500-8-4.500-8-9V6ZM8.500 12l2.500 2.500 4.500-5",
+  audio: "M4 15v-2a8 8 0 0 1 16 0v2M4 14h3v6H4ZM17 14h3v6h-3Z",
+  plan: "M4 6h16v14H4ZM4 10.500h16M8 3v5M16 3v5",
+  progress: "M4 20V13h4v7M10 20V9h4v11M16 20V4h4v16M3 20h18",
+  hidden: "M3 12s3.500-6 9-6 9 6 9 6-3.500 6-9 6-9-6-9-6ZM12 14.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5ZM4 20 20 4",
+  shown: "M3 12s3.500-6 9-6 9 6 9 6-3.500 6-9 6-9-6-9-6ZM12 14.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5Z",
+  pay: "M3 6h18v12H3ZM3 10h18M6.500 14.500h4",
+  check: "M5 12.500 10 17.500 19.500 7",
+  student: "M2 9.500 12 5l10 4.500L12 14ZM6 11.500V17c3.500 2.500 8.500 2.500 12 0v-5.500M22 9.500V15",
+  teacher: "M3 4h18v11H3ZM7 8h7M7 11.500h4M12 15v5M8 20h8",
+  phone: "M7 3h10v18H7ZM11 18h2",
+  exam: "M5 3h14v18H5ZM8.500 8h7M8.500 12h7M8.500 16l1.500 1.500 3-3",
+  book: "M12 7c-2-2-5-3-9-3v14c4 0 7 1 9 3 2-2 5-3 9-3V4c-4 0-7 1-9 3ZM12 7v14",
+  school: "M3 21h18M5 21V10l7-5 7 5v11M10 21v-5h4v5M12 5V2h4",
+  physics: "M12 13.500a1.500 1.500 0 1 0 0-3 1.500 1.500 0 0 0 0 3ZM12 7.500c5.500 0 10 2 10 4.500s-4.500 4.500-10 4.500S2 14.500 2 12s4.500-4.500 10-4.500ZM8.100 9.750c2.750-4.760 6.750-7.670 8.900-6.420s1.650 6.170-1.100 10.920-6.750 7.670-8.900 6.420S5.350 14.500 8.100 9.750Z",
+  maths: "M3 13h3l3 7L13 4h8M14 11l5 6M19 11l-5 6",
+  chemistry: "M9 3h6M10 3v6L4.500 19c-.500 1 .2 2 1.300 2h12.400c1.100 0 1.800-1 1.300-2L14 9V3M7.500 15h9",
+  biology: "M12 21v-9M12 14c-5 0-8-3-8-8 5 0 8 3 8 8ZM12 11c0-4 3-7 8-7 0 5-3 8-8 8",
+  geography: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM3 12h18M12 3c3 2.500 4 5.500 4 9s-1 6.500-4 9c-3-2.500-4-5.500-4-9s1-6.500 4-9Z",
+  arabic: "M3 11v2c0 3 2 4.500 5 4.500h8c3 0 5-1.500 5-4.500v-2M9.500 5 11 6.500 9.500 8 8 6.500ZM14.500 5 16 6.500 14.500 8 13 6.500Z",
+  alert: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7.500v5.500M12 16v.500",
+};
+
+export type IconName = keyof typeof paths;
+
+/** Simple line drawings, part of the page itself so they cost no extra request. */
+export function Icon({ name, size = 24, className = "" }: { name: IconName; size?: number; className?: string }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinejoin="round"
+      strokeLinecap="round"
+      aria-hidden="true"
+      className={`shrink-0 ${className}`}
+    >
+      <path d={paths[name]} />
+    </svg>
+  );
+}

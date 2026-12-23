@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Field, Form, Notice, Panel, TextLink } from "@/components/ui";
+import { EntryPage, Field, Form, Notice, TextLink } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useRequest } from "@/lib/hooks";
 import type { PageTexts } from "@/lib/page-props";
@@ -10,7 +10,7 @@ export function ForgotPassword({ lang, t }: PageTexts) {
   const { pending, error, run } = useRequest();
   const [sent, setSent] = useState(false);
   return (
-    <Panel title={t.forgot.title}>
+    <EntryPage lang={lang} t={t} title={t.forgot.title}>
       {sent ? (
         <Notice>{t.forgot.sent}</Notice>
       ) : (
@@ -33,6 +33,6 @@ export function ForgotPassword({ lang, t }: PageTexts) {
         </>
       )}
       <TextLink href={`/${lang}/sign-in`}>{t.common.signIn}</TextLink>
-    </Panel>
+    </EntryPage>
   );
 }

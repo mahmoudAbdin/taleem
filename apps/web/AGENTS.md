@@ -18,8 +18,9 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## This app
 
-- Every page is in `src/app/[lang]/` and gets its language and texts from `getTexts(params)`. Add texts to both `src/i18n/ar.ts` and `en.ts`.
+- Every page is in `src/app/[lang]/` and gets its language and texts from `getTexts(params)`. Add texts to both `src/i18n/ar.ts` and `en.ts`. The start page's texts are in `src/i18n/home.ts`, so form pages don't download them.
 - Use the pieces in `src/components/ui.tsx` and the colour names in `src/app/globals.css`, which follow `docs/branding/DESIGN.md`. Other Tailwind colours are switched off.
 - Use `start`/`end` spacing (`ps-`, `me-`, `border-s-`), never `left`/`right`, so Arabic and English both work.
+- Animations are the classes at the end of `src/app/globals.css`. Inside an animated block use `overflow-clip`, not `overflow-hidden`, or scroll animations stop.
 - Call the API only through `src/lib/api.ts`. No business rules here: the API decides.
 - Next.js keeps earlier pages alive in the background. When the signed-in person changes, use `openFresh()`, not the router.

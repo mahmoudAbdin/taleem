@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ButtonLink, Field, Form, Notice, Panel, TextLink } from "@/components/ui";
+import { ButtonLink, EntryPage, Field, Form, Notice, TextLink } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useLinkToken, useRequest } from "@/lib/hooks";
 import type { PageTexts } from "@/lib/page-props";
@@ -12,14 +12,14 @@ export function ResetPassword({ lang, t }: PageTexts) {
   const [done, setDone] = useState(false);
   if (done) {
     return (
-      <Panel title={t.reset.title}>
+      <EntryPage lang={lang} t={t} title={t.reset.title}>
         <Notice>{t.reset.done}</Notice>
         <ButtonLink href={`/${lang}/sign-in`}>{t.common.signIn}</ButtonLink>
-      </Panel>
+      </EntryPage>
     );
   }
   return (
-    <Panel title={t.reset.title}>
+    <EntryPage lang={lang} t={t} title={t.reset.title}>
       {token === null ? (
         <Notice kind="error">{t.reset.noToken}</Notice>
       ) : (
@@ -42,6 +42,6 @@ export function ResetPassword({ lang, t }: PageTexts) {
         </>
       )}
       <TextLink href={`/${lang}/forgot-password`}>{t.reset.askAgain}</TextLink>
-    </Panel>
+    </EntryPage>
   );
 }

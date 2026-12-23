@@ -2,17 +2,22 @@
 
 import Link from "next/link";
 import { type ComponentProps, type ReactNode, useId, useState } from "react";
-import type { Dictionary } from "@/i18n";
+import type { Dictionary, Locale } from "@/i18n";
 import { errorText } from "@/lib/api";
+import { LanguageLink } from "./header";
+import { Icon, type IconName } from "./icons";
+import { Logo } from "./logo";
+import { Scenery } from "./scenery";
 import { useReady } from "@/lib/hooks";
 
 const buttonLooks = {
-  primary: "bg-primary text-on-primary",
-  onDark: "bg-accent text-ink",
-  quiet: "border border-muted bg-surface text-primary",
+  primary: "bg-primary text-on-primary hover:bg-ink",
+  onDark: "bg-accent text-ink hover:bg-on-primary",
+  quiet: "border border-muted bg-surface text-primary hover:border-primary hover:bg-surface-soft",
+  quietOnDark: "border border-on-primary text-on-primary hover:bg-on-primary hover:text-primary",
 };
 const buttonShape =
-  "inline-flex min-h-12 items-center justify-center rounded-md px-5 py-2 text-center text-label font-bold disabled:opacity-60";
+  "inline-flex min-h-12 items-center justify-center rounded-md px-5 py-2 text-center text-label font-bold transition-colors disabled:pointer-events-none disabled:opacity-60";
 
 export function Button({ look = "primary", className = "", ...props }: ComponentProps<"button"> & { look?: keyof typeof buttonLooks }) {
   return <button type="button" {...props} className={`${buttonShape} ${buttonLooks[look]} ${className}`} />;
@@ -26,7 +31,50 @@ export function TextLink(props: ComponentProps<typeof Link>) {
   return <Link {...props} className="inline-block py-2 font-bold text-primary underline underline-offset-4" />;
 }
 
-/** One column at phone width, the shape of every account page. */
+/** Entering Taleem (sign up, log in, verify, new password): logo and form on white, beside the brand's scenery on wide screens. */
+export function EntryPage({ title, text, lang, t, children }: { title: string; text?: string; lang: Locale; t: Dictionary; children: ReactNode }) {
+  return (
+    <main className="flex flex-1 flex-col bg-surface lg:grid lg:grid-cols-2">
+      <div className="mx-auto w-full max-w-[480px] flex-1 px-5 py-5 lg:py-10">
+        <div className="flex items-center justify-between">
+          <Logo lang={lang} brand={t.brand} />
+          <LanguageLink lang={lang} t={t.common} />
+        </div>
+        <h1 className="mt-8 text-heading font-bold text-primary lg:mt-12">{title}</h1>
+        {text && <p className="mt-1 text-muted">{text}</p>}
+        <div className="mt-6 flex flex-col gap-5">{children}</div>
+      </div>
+      <aside className="flex flex-col justify-between bg-primary text-on-primary max-lg:mt-8">
+        <div className="max-w-[560px] px-12 pt-24 max-lg:hidden">
+          <p className="text-[44px] leading-[1.35] font-bold text-balance">{t.entry.title}</p>
+          <ul className="mt-6 flex flex-col gap-3">
+            {t.entry.points.map((point) => (
+              <li key={point} className="flex items-center gap-3">
+                <Icon name="check" className="text-accent" />
+                {point}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <Scenery className="h-20 lg:h-72" />
+      </aside>
+    </main>
+  );
+}
+
+/** The way to the other form: "No account yet?" and its button. */
+export function OtherWay({ question, href, label }: { question: string; href: string; label: string }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-surface-soft pt-5">
+      <p>{question}</p>
+      <ButtonLink look="quiet" href={href}>
+        {label}
+      </ButtonLink>
+    </div>
+  );
+}
+
+/** One column at phone width, the shape of the account and admin pages. */
 export function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
     <main className="mx-auto w-full max-w-[480px] flex-1 px-5 py-8">
@@ -90,14 +138,15 @@ export function Form({
     >
       {children}
       {error !== null && <Notice kind="error">{errorText(error, t.errors)}</Notice>}
-      <Button type="submit" disabled={!ready || pending}>
+      <Button type="submit" disabled={!ready || pending} className="min-h-[52px]">
         {pending ? t.common.loading : submit}
       </Button>
     </form>
   );
 }
 
-const inputLook = "min-h-[52px] w-full rounded-md border bg-surface px-4 text-body";
+const inputLook =
+  "min-h-[52px] w-full rounded-md border bg-surface px-4 text-body placeholder:text-muted focus-visible:border-primary focus-visible:outline-offset-0";
 
 export function Field({
   label,
@@ -118,13 +167,14 @@ export function Field({
     return valid ? "" : valueMissing ? t.errors.required : type === "email" ? t.errors.invalid_email : t.errors.invalid_input;
   };
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-2">
       <label htmlFor={id} className="text-label font-bold">
         {label}
       </label>
       <div className="relative">
         <input
           required
+          placeholder={type === "email" ? "name@example.com" : undefined}
           dir={leftToRight ? "ltr" : undefined}
           {...props}
           id={id}
@@ -136,20 +186,21 @@ export function Field({
             if (problem) setProblem(check(event.currentTarget));
             props.onChange?.(event);
           }}
-          className={`${inputLook} ${problem ? "border-error" : "border-muted"} ${password ? "pr-20" : ""} ${className}`}
+          className={`${inputLook} ${problem ? "border-error" : "border-muted"} ${password ? "pr-14" : ""} ${className}`}
         />
         {password && (
           <button
             type="button"
-            aria-pressed={shown}
+            aria-label={shown ? t.common.hidePassword : t.common.showPassword}
             onClick={() => setShown(!shown)}
-            className="absolute inset-y-0 right-0 min-w-12 px-4 text-small font-bold text-primary"
+            className="absolute inset-y-0 right-0 flex w-13 items-center justify-center rounded-md text-primary"
           >
-            {shown ? t.common.hidePassword : t.common.showPassword}
+            <Icon name={shown ? "hidden" : "shown"} />
           </button>
         )}
       </div>
-      <p id={`${id}-help`} className={`text-small ${problem ? "text-error" : "text-muted"}`}>
+      <p id={`${id}-help`} className={`flex items-start gap-2 text-small empty:hidden ${problem ? "font-bold text-error" : "text-muted"}`}>
+        {problem && <Icon name="alert" size={20} />}
         {problem || hint}
       </p>
     </div>
@@ -171,19 +222,33 @@ export function CodeField({ t, name = "code" }: { t: Dictionary; name?: string }
   );
 }
 
-/** Large choices, one of which is always picked. */
-export function Choice<T extends string>({ legend, name, options, value }: { legend: string; name: string; options: [T, string][]; value: T }) {
+type Option<T> = [value: T, label: string, more?: { icon: IconName; text: string }];
+
+/** Large choices, one of which is always picked. With `more`, each one has a drawing and a line of explanation. */
+export function Choice<T extends string>({ legend, name, options, value }: { legend: string; name: string; options: Option<T>[]; value: T }) {
   return (
     <fieldset>
-      <legend className="mb-1 text-label font-bold">{legend}</legend>
-      <div className="grid grid-cols-2 gap-2">
-        {options.map(([option, label]) => (
+      <legend className="mb-2 text-label font-bold">{legend}</legend>
+      <div className="grid grid-cols-2 gap-3">
+        {options.map(([option, label, more]) => (
           <label
             key={option}
-            className="flex min-h-[52px] cursor-pointer items-center gap-2 rounded-md border border-muted bg-surface px-3 text-label has-checked:border-primary has-checked:bg-surface-soft has-checked:font-bold"
+            className={`relative flex min-h-[52px] cursor-pointer gap-2 rounded-md border border-muted bg-surface px-4 py-3 text-label transition-colors hover:border-primary has-checked:border-primary has-checked:bg-surface-soft has-checked:font-bold has-checked:inset-ring has-checked:inset-ring-primary has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary ${
+              more ? "flex-col" : "items-center"
+            }`}
           >
-            <input type="radio" name={name} value={option} defaultChecked={option === value} className="size-5 shrink-0 accent-primary" />
-            {label}
+            <input type="radio" name={name} value={option} defaultChecked={option === value} className={`size-5 shrink-0 accent-primary outline-none ${more ? "absolute end-3 top-3" : ""}`} />
+            {more ? (
+              <>
+                <Icon name={more.icon} size={32} className="text-primary" />
+                <span>
+                  <span className="block text-body font-bold">{label}</span>
+                  <span className="block text-small font-normal text-muted">{more.text}</span>
+                </span>
+              </>
+            ) : (
+              label
+            )}
           </label>
         ))}
       </div>
