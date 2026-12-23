@@ -28,6 +28,11 @@ const paths = {
   up: "M12 19V5M6 11l6-6 6 6",
   down: "M12 5v14M6 13l6 6 6-6",
   alert: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7.500v5.500M12 16v.500",
+  plus: "M12 5v14M5 12h14",
+  close: "M6 6l12 12M18 6 6 18",
+  grid: "M4 4h7v7H4ZM13 4h7v7h-7ZM4 13h7v7H4ZM13 13h7v7h-7Z",
+  list: "M4 5h4v4H4ZM4 15h4v4H4ZM11 7h9M11 17h9",
+  forward: "M9 5l7 7-7 7",
 };
 
 export type IconName = keyof typeof paths;

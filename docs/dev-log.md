@@ -4,6 +4,34 @@ Every step taken on Taleem, newest first. Each entry says **what** was done, **w
 
 ---
 
+## 2026-12-23 — Step 32: Modals, and a clearer "My courses"
+
+**Why:** the founder found the pages hard to follow and navigate: every task opened a new page or a form inside the page. They asked for modals for small tasks and a courses screen with a grid or list and "New course" as a button at the top that opens a popup.
+
+**What changed**
+- **`Modal`** (`apps/web/src/components/ui.tsx`): the browser's own `<dialog>`, centred and at most 560px on wide screens, a sheet from the bottom on phones; closes with its button, Escape or a press outside; a short CSS rise (off with reduce motion) and a still page behind it (`globals.css`). Choice recorded in [ADR 0018](decisions/0018-modals-for-short-tasks.md).
+- **`PageHead`**: the title with a short line under it and the page's main action at the reading end.
+- **My courses** (`account/courses/my-courses.tsx`): a trail back to My account, the title with "Courses: 2", and "+ New course" at the top, which opens a modal (title and subject) and then goes to the new course. The courses show as a **grid of cards** (picture with its state label on it) or a **list of rows**, with a switch the browser remembers, and state filters ("All", "Published", "Draft"…) when there are two states or more. With no courses: a centred block with "Start your first course" and the button.
+- **My account:** the "New course" buttons open the same modal; the course cards are the shared `CourseTile`; email and password are one "Sign-in and security" block with each value and a "Change" button that opens its modal (instead of two fold-out blocks).
+- New icons `plus`, `close`, `grid`, `list`, `forward`; new texts in Arabic and English (`common.close`, `myCourses.*`, `account.security|password|change`).
+- [DESIGN.md](branding/DESIGN.md): rules for "easy to follow", the page title row, modals, lists of the person's own things, state labels, security settings, and the modal's movement.
+
+**Commands**
+
+```powershell
+docker compose -f docker-compose.dev.yml exec web npx tsc --noEmit
+```
+
+```powershell
+docker compose -f docker-compose.dev.yml exec web npm run lint
+```
+
+**How it was checked:** type check and lint clean. In the browser pane as the local test teacher `new.teacher@taleem.test`: the empty state at 1440px; "New course" opens the modal, Escape closes it and returns focus to the button, Enter reopens it, and creating "النحو للصف الثالث" opened its course page; with two courses the grid and the list both show, and the list choice was still there after reloading at 375px (no sideways scrolling, `scrollWidth` 375); the modal is a bottom sheet at 375px; on My account the password modal opens and closes with Escape.
+
+**Problems found and fixed:** the modal inside the centred empty block inherited centred text (fixed with `text-start` on the modal); the soft green "draft" label disappeared on the soft green picture (labels on pictures turn white); "2 دورة" was wrong Arabic, so the count reads "عدد الدورات: 2" like the lesson count.
+
+---
+
 ## 2026-12-23 — Step 31: Full-width pages and a teacher home on "My account"
 
 **Why:** the founder found the teacher's account page poor and too narrow (a 480px column in the middle of a wide screen), and asked for every page to use the full screen and fit small screens.

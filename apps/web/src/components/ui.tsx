@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { type ComponentProps, type ReactNode, useId, useState } from "react";
+import { type ComponentProps, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import type { Dictionary, Locale } from "@/i18n";
 import { errorText } from "@/lib/api";
 import { LanguageLink } from "./header";
@@ -84,6 +84,64 @@ export function Panel({ title, children }: { title: string; children: ReactNode 
       <h1 className="mb-5 text-heading font-bold text-primary">{title}</h1>
       <div className="flex flex-col gap-5">{children}</div>
     </main>
+  );
+}
+
+/**
+ * A short task over the page (create, change), so the person never loses their place.
+ * The browser's own dialog: it keeps the keyboard inside, closes with Escape and returns focus.
+ * A centred white block on wide screens, a sheet from the bottom on phones.
+ * Its content exists only while open, so every opening starts with an empty form.
+ */
+export function Modal({ open, onClose, title, closeLabel, children }: { open: boolean; onClose: () => void; title: string; closeLabel: string; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const id = useId();
+  useEffect(() => {
+    const dialog = ref.current;
+    if (open && !dialog?.open) dialog?.showModal();
+    if (!open && dialog?.open) dialog.close();
+  }, [open]);
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={id}
+      onClose={onClose}
+      // A press on the dimmed area around the block closes it.
+      onClick={(event) => event.target === event.currentTarget && onClose()}
+      className="modal m-auto max-h-[90dvh] text-start w-[calc(100%-40px)] max-w-[560px] overflow-y-auto rounded-md bg-surface p-0 text-ink backdrop:bg-ink/60 max-sm:mb-0 max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none"
+    >
+      {open && (
+        <>
+          <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-surface-soft bg-surface px-5 py-3">
+            <h2 id={id} className="text-title font-bold">
+              {title}
+            </h2>
+            <button
+              type="button"
+              aria-label={closeLabel}
+              onClick={onClose}
+              className="flex size-11 shrink-0 items-center justify-center rounded-md text-primary transition-colors hover:bg-surface-soft"
+            >
+              <Icon name="close" />
+            </button>
+          </div>
+          <div className="flex flex-col gap-5 p-5">{children}</div>
+        </>
+      )}
+    </dialog>
+  );
+}
+
+/** A page's title row: the title and a short line under it, with the page's main action at the reading end. */
+export function PageHead({ title, text, children }: { title: string; text?: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="min-w-0">
+        <h1 className="text-heading font-bold text-primary">{title}</h1>
+        {text && <p className="text-muted">{text}</p>}
+      </div>
+      {children && <div className="flex flex-wrap gap-3">{children}</div>}
+    </div>
   );
 }
 

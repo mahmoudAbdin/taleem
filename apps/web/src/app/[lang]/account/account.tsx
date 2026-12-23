@@ -1,16 +1,15 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { CourseCover } from "@/components/course";
 import { Icon } from "@/components/icons";
 import { TeacherPhoto } from "@/components/teacher";
-import { Button, ButtonLink, Choice, Field, Form, Notice, Panel, Problem, Section, pageWidth as wide } from "@/components/ui";
+import { Button, ButtonLink, Choice, Field, Form, Modal, Notice, Panel, Problem, Section, pageWidth as wide } from "@/components/ui";
 import type { Dictionary } from "@/i18n";
 import { api, errorText, type MyCourseCard, type MyTeacherProfile, type TeacherStatus, type User } from "@/lib/api";
 import { isSignedOut, openFresh, useLoad, useMe, useRequest } from "@/lib/hooks";
 import type { PageTexts } from "@/lib/page-props";
+import { CourseTile, NewCourseButton } from "./courses/my-courses";
 
 export function Account({ lang, t }: PageTexts) {
   const router = useRouter();
@@ -33,14 +32,14 @@ export function Account({ lang, t }: PageTexts) {
   const settings = (
     <>
       <Profile t={t} user={user} onSaved={(saved) => set({ user: saved })} />
-      <ChangeEmail
+      <Security
         t={t}
-        onChanged={(changed) => {
+        user={user}
+        onEmailChanged={(changed) => {
           set({ user: changed });
           router.push(`/${lang}/verify-email`);
         }}
       />
-      <ChangePassword t={t} />
       <Devices lang={lang} t={t} />
       {signOut.error !== null && <Notice kind="error">{errorText(signOut.error, t.errors)}</Notice>}
       <Button
@@ -176,9 +175,7 @@ function TeacherHome({ lang, t, user, settings }: UserProps & { settings: React.
       photo={profile && <TeacherPhoto teacher={profile} size={72} />}
       badge={profile && <span className={`rounded-sm px-2 py-0.5 text-small font-bold ${badgeLook[profile.status]}`}>{h.badge[profile.status]}</span>}
     >
-      <ButtonLink look="onDark" href={`/${lang}/account/courses`}>
-        {t.myCourses.new}
-      </ButtonLink>
+      <NewCourseButton lang={lang} t={t} look="onDark" />
       {profile?.status === "approved" ? (
         <ButtonLink look="quietOnDark" href={`/${lang}/teachers/${profile.id}`}>
           {t.teacherPage.view}
@@ -283,12 +280,6 @@ function Steps({ lang, t, user, profile, courses }: UserProps & { profile: MyTea
   );
 }
 
-const courseLook: Record<MyCourseCard["status"], string> = {
-  draft: "bg-surface-soft text-primary",
-  published: "bg-leaf text-on-primary",
-  unpublished: "bg-surface-soft text-muted",
-  removed: "border border-error text-error",
-};
 
 function Courses({ lang, t, result, retry }: PageTexts & { result: ReturnType<typeof useLoad<CoursePage>>["result"]; retry: () => void }) {
   const h = t.teacherHome;
@@ -313,7 +304,7 @@ function Courses({ lang, t, result, retry }: PageTexts & { result: ReturnType<ty
               {h.allCourses}
             </ButtonLink>
           )}
-          <ButtonLink href={`/${lang}/account/courses`}>{t.myCourses.new}</ButtonLink>
+          <NewCourseButton lang={lang} t={t} />
         </div>
       </div>
       {result.state === "loading" && <p>{t.common.loading}</p>}
@@ -322,21 +313,7 @@ function Courses({ lang, t, result, retry }: PageTexts & { result: ReturnType<ty
       {items.length > 0 && (
         <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {items.slice(0, 6).map((course) => (
-            <li key={course.id} className="relative flex flex-col overflow-hidden rounded-md border border-surface-soft transition-colors hover:border-primary">
-              <CourseCover course={course} sizes="(min-width: 1280px) 240px, (min-width: 640px) 50vw, 100vw" />
-              <div className="flex flex-1 flex-col gap-2 p-4">
-                <h3 className="font-bold break-words">
-                  {/* The whole block is the link. */}
-                  <Link href={`/${lang}/account/courses/${course.id}`} className="after:absolute after:inset-0 after:rounded-md">
-                    <bdi>{course.title}</bdi>
-                  </Link>
-                </h3>
-                <p className="text-small text-muted">
-                  {course.subject.name[lang]} · {t.courses.lessonCount.replace("{n}", String(course.lessons))}
-                </p>
-                <span className={`mt-auto self-start rounded-sm px-2 py-0.5 text-small font-bold ${courseLook[course.status]}`}>{t.myCourses.status[course.status]}</span>
-              </div>
-            </li>
+            <CourseTile key={course.id} lang={lang} t={t} course={course} heading="h3" />
           ))}
         </ul>
       )}
@@ -388,57 +365,78 @@ function Profile({ t, user, onSaved }: { t: Dictionary; user: User; onSaved: (us
   );
 }
 
-function ChangeEmail({ t, onChanged }: { t: Dictionary; onChanged: (user: User) => void }) {
-  const { pending, error, run } = useRequest();
+/** Email and password, each a line with its "Change" button; the change itself happens in a modal. */
+function Security({ t, user, onEmailChanged }: { t: Dictionary; user: User; onEmailChanged: (user: User) => void }) {
+  const [open, setOpen] = useState<"email" | "password" | null>(null);
+  const [passwordChanged, setPasswordChanged] = useState(false);
+  const email = useRequest();
+  const password = useRequest();
+  const close = () => setOpen(null);
   return (
-    <Collapsed title={t.account.changeEmail}>
-      <Form
-        t={t}
-        submit={t.account.changeEmail}
-        pending={pending}
-        error={error}
-        onSubmit={(values) => run(async () => onChanged((await api<{ user: User }>("PUT", "/me/email", values)).user))}
-      >
-        <Field t={t} name="email" type="email" label={t.account.newEmail} autoComplete="email" />
-        <Field t={t} name="password" type="password" label={t.fields.currentPassword} autoComplete="current-password" />
-      </Form>
-    </Collapsed>
-  );
-}
-
-function ChangePassword({ t }: { t: Dictionary }) {
-  const { pending, error, run } = useRequest();
-  const [done, setDone] = useState(false);
-  return (
-    <Collapsed title={t.account.changePassword}>
-      {done && <Notice>{t.account.passwordChanged}</Notice>}
-      <Form
-        t={t}
-        submit={t.account.changePassword}
-        pending={pending}
-        error={error}
-        onSubmit={(values, form) => {
-          setDone(false);
-          return run(async () => {
-            await api("PUT", "/me/password", values);
-            form.reset();
-            setDone(true);
-          });
-        }}
-      >
-        <Field t={t} name="currentPassword" type="password" label={t.fields.currentPassword} autoComplete="current-password" />
-        <Field t={t} name="newPassword" type="password" label={t.fields.newPassword} hint={t.fields.passwordHint} autoComplete="new-password" />
-      </Form>
-    </Collapsed>
-  );
-}
-
-function Collapsed({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <details className="rounded-md bg-surface">
-      <summary className="min-h-12 cursor-pointer px-5 py-4 text-title font-bold">{title}</summary>
-      <div className="flex flex-col gap-4 px-5 pb-5">{children}</div>
-    </details>
+    <Section title={t.account.security}>
+      {passwordChanged && <Notice>{t.account.passwordChanged}</Notice>}
+      <dl className="flex flex-col divide-y divide-surface-soft">
+        <div className="flex items-center justify-between gap-3 pb-3">
+          <div className="min-w-0">
+            <dt className="text-small text-muted">{t.fields.email}</dt>
+            <dd>
+              <bdi dir="ltr" className="break-all">
+                {user.email}
+              </bdi>
+            </dd>
+          </div>
+          <Button look="quiet" onClick={() => setOpen("email")} aria-label={t.account.changeEmail}>
+            {t.account.change}
+          </Button>
+        </div>
+        <div className="flex items-center justify-between gap-3 pt-3">
+          <div>
+            <dt className="text-small text-muted">{t.account.password}</dt>
+            <dd aria-hidden="true">••••••••••</dd>
+          </div>
+          <Button look="quiet" onClick={() => setOpen("password")} aria-label={t.account.changePassword}>
+            {t.account.change}
+          </Button>
+        </div>
+      </dl>
+      <Modal open={open === "email"} onClose={close} title={t.account.changeEmail} closeLabel={t.common.close}>
+        <Form
+          t={t}
+          submit={t.account.changeEmail}
+          pending={email.pending}
+          error={email.error}
+          onSubmit={(values) =>
+            email.run(async () => {
+              const changed = (await api<{ user: User }>("PUT", "/me/email", values)).user;
+              close();
+              onEmailChanged(changed);
+            })
+          }
+        >
+          <Field t={t} name="email" type="email" label={t.account.newEmail} autoComplete="email" />
+          <Field t={t} name="password" type="password" label={t.fields.currentPassword} autoComplete="current-password" />
+        </Form>
+      </Modal>
+      <Modal open={open === "password"} onClose={close} title={t.account.changePassword} closeLabel={t.common.close}>
+        <Form
+          t={t}
+          submit={t.account.changePassword}
+          pending={password.pending}
+          error={password.error}
+          onSubmit={(values) => {
+            setPasswordChanged(false);
+            return password.run(async () => {
+              await api("PUT", "/me/password", values);
+              close();
+              setPasswordChanged(true);
+            });
+          }}
+        >
+          <Field t={t} name="currentPassword" type="password" label={t.fields.currentPassword} autoComplete="current-password" />
+          <Field t={t} name="newPassword" type="password" label={t.fields.newPassword} hint={t.fields.passwordHint} autoComplete="new-password" />
+        </Form>
+      </Modal>
+    </Section>
   );
 }
 

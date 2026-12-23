@@ -81,6 +81,8 @@ body {
   .swing { animation: swing 2.4s ease-in-out infinite alternate; }
   .beat { transform-origin: bottom; animation: beat 1.3s ease-in-out infinite alternate; }
   .bubble { animation: bubble 2.6s ease-in infinite both; }
+  .modal[open] { animation: modal-in 0.2s ease-out; }
+  .modal[open]::backdrop { animation: fade-in 0.2s ease-out; }
   .ring-out::before { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 4px solid var(--color-primary); animation: ring-out 2.4s ease-out infinite; }
 
   @supports (animation-timeline: view()) {
@@ -95,6 +97,8 @@ body {
   }
 }
 
+@keyframes modal-in { from { transform: translateY(24px); opacity: 0; } }
+@keyframes fade-in { from { opacity: 0; } }
 @keyframes rise { from { transform: scaleY(0); } }
 @keyframes sunrise { from { transform: translateY(140px); opacity: 0; } }
 @keyframes pop { from { transform: scale(0.4); opacity: 0; } }
@@ -109,3 +113,6 @@ body {
 @keyframes ring-out { to { transform: scale(1.5); opacity: 0; } }
 @keyframes reveal { from { transform: translateY(36px); opacity: 0; } }
 @keyframes typed { from { clip-path: var(--hidden, inset(-4px 0 -4px 100%)); } to { clip-path: inset(-4px); } }
+
+/* While a modal is open, the page under it stays still. */
+html:has(dialog[open]) { overflow: hidden; }

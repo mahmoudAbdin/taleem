@@ -21,3 +21,4 @@ One file per decision: the context, what we chose, the alternatives, and the con
 | [0015](0015-progress-and-play-counts.md) | Where students stopped, and how lessons start | Accepted |
 | [0016](0016-teacher-approval.md) | Teacher approval: ID documents, sample lessons and decisions | Accepted |
 | [0017](0017-content-removal.md) | Content removal: hide, never delete, and let admins restore | Accepted |
+| [0018](0018-modals-for-short-tasks.md) | Modals for short tasks, with the browser's own dialog | Accepted |
