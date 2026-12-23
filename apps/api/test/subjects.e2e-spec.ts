@@ -113,6 +113,7 @@ describe('Subjects managed by admins (e2e)', () => {
     expect((await all()).find(({ id }) => id === 'physics')).toMatchObject({
       hidden: true,
       teachers: 1,
+      courses: 0,
     });
 
     // Kept by those who have it, refused to everybody else.

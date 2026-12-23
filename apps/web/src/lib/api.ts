@@ -37,6 +37,61 @@ export interface MyTeacherProfile extends Teacher {
   missing: ("bio" | "yearsExperience" | "subjects")[];
 }
 
+export interface Lesson {
+  id: string;
+  title: string;
+  kind: "audio" | "video";
+  free: boolean;
+  durationSeconds: number | null;
+}
+
+export interface CourseCard {
+  id: string;
+  title: string;
+  cover: { small: string; large: string } | null;
+  subject: Subject;
+  teacher: { id: string; name: string };
+  lessons: number;
+  freeLessons: number;
+  durationSeconds: number;
+}
+
+export interface Course extends Omit<CourseCard, "lessons"> {
+  description: string;
+  lessons: Lesson[];
+}
+
+export interface MyLesson extends Lesson {
+  state: "uploading" | "processing" | "ready" | "failed";
+  failure: "not_media" | "no_sound" | "too_long" | "conversion_failed" | "upload_expired" | null;
+  fileName: string;
+  fileSize: number;
+}
+
+export interface MyCourseCard {
+  id: string;
+  title: string;
+  cover: CourseCard["cover"];
+  subject: Subject;
+  status: "draft" | "published" | "unpublished" | "removed";
+  lessons: number;
+}
+
+export interface MyCourse extends Omit<MyCourseCard, "lessons"> {
+  description: string;
+  lessons: MyLesson[];
+  missing: ("description" | "lesson")[];
+  deletable: boolean;
+  teacherApproved: boolean;
+}
+
+/** One request that sends (a part of) a file. */
+export interface SendLink {
+  url: string;
+  method: string;
+  headers: Record<string, string>;
+}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -75,8 +130,20 @@ export async function api<T = void>(method: "GET" | "POST" | "PATCH" | "PUT" | "
   throw new ApiError(response.status, error.errorCode ?? (response.status === 400 ? "invalid_input" : "unknown"), error.details);
 }
 
+export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+
+/** Uploads a picture and uses it: `path` is the photo's address in the API. Returns what the API answers. */
+export async function sendPhoto<T>(path: string, file: File): Promise<T> {
+  if (!PHOTO_TYPES.includes(file.type)) throw new ApiError(400, "invalid_photo");
+  if (file.size > MAX_PHOTO_BYTES) throw new ApiError(400, "photo_too_large");
+  const link = await api<SendLink & { key: string }>("POST", `${path}/uploads`, { contentType: file.type, size: file.size });
+  await sendFile(link, file);
+  return api<T>("PUT", path, { key: link.key });
+}
+
 /** Sends a file to the link the API gave for it (our own server in development, Cloudflare R2 in production). */
-export async function sendFile(link: { url: string; method: string; headers: Record<string, string> }, file: File): Promise<void> {
+async function sendFile(link: SendLink, file: File): Promise<void> {
   let response: Response;
   try {
     // Photos on slow connections: 5 minutes.

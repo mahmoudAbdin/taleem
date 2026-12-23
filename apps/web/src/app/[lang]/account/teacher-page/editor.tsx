@@ -5,13 +5,11 @@ import { useEffect, useRef, useState } from "react";
 import { TeacherPhoto } from "@/components/teacher";
 import { Button, ButtonLink, Field, Form, Notice, Panel, Problem, Section, TextArea, TextLink } from "@/components/ui";
 import type { Dictionary } from "@/i18n";
-import { api, ApiError, errorText, type MyTeacherProfile, sendFile, type Subject } from "@/lib/api";
+import { api, ApiError, errorText, type MyTeacherProfile, PHOTO_TYPES, sendPhoto, type Subject } from "@/lib/api";
 import { isSignedOut, useLoad, useReady, useRequest } from "@/lib/hooks";
 import type { PageTexts } from "@/lib/page-props";
 
 const PATH = "/me/teacher-profile";
-const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
-const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 
 interface PartProps {
   t: Dictionary;
@@ -71,6 +69,9 @@ export function TeacherPageEditor({ lang, t }: PageTexts) {
         onSaved={mine.set}
       />
       {(status === "draft" || status === "rejected") && <Approval t={t} profile={profile} changed={changed} onSaved={mine.set} />}
+      <ButtonLink look="quiet" href={`/${lang}/account/courses`}>
+        {t.account.courses}
+      </ButtonLink>
       <TextLink href={`/${lang}/account`}>{t.common.account}</TextLink>
     </Panel>
   );
@@ -82,14 +83,7 @@ function Photo({ t, profile, onSaved }: PartProps) {
   const input = useRef<HTMLInputElement>(null);
   const upload = (file: File) =>
     run(async () => {
-      if (!PHOTO_TYPES.includes(file.type)) throw new ApiError(400, "invalid_photo");
-      if (file.size > MAX_PHOTO_BYTES) throw new ApiError(400, "photo_too_large");
-      const link = await api<{ key: string; url: string; method: string; headers: Record<string, string> }>("POST", `${PATH}/photo/uploads`, {
-        contentType: file.type,
-        size: file.size,
-      });
-      await sendFile(link, file);
-      onSaved(await api<MyTeacherProfile>("PUT", `${PATH}/photo`, { key: link.key }));
+      onSaved(await sendPhoto<MyTeacherProfile>(`${PATH}/photo`, file));
     });
   return (
     <Section title={t.teacherPage.photo}>

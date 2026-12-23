@@ -1,30 +1,9 @@
 import { z } from 'zod';
-import { line } from '../common/text.js';
+import { line, paragraphs } from '../common/text.js';
 import { photoSchema } from '../files/photos.service.js';
 import { subjectSchema } from '../subjects/subject.schemas.js';
 
 export const BIO_MIN = 50;
-
-/** Text that keeps its paragraphs. */
-const paragraphs = (max: number) =>
-  z
-    .string()
-    .max(max * 2)
-    .transform((text) =>
-      text
-        .normalize('NFC')
-        .replace(/\r\n?/g, '\n')
-        .replace(/[^\S\n]+/g, ' ')
-        .replace(/ ?\n ?/g, '\n')
-        .replace(/\n{3,}/g, '\n\n')
-        .trim(),
-    )
-    .pipe(
-      z
-        .string()
-        .max(max)
-        .regex(/^(\P{Cc}|\n)*$/u),
-    );
 
 export const profileChangesSchema = z
   .object({

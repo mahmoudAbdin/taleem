@@ -23,4 +23,5 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - Use `start`/`end` spacing (`ps-`, `me-`, `border-s-`), never `left`/`right`, so Arabic and English both work.
 - Animations are the classes at the end of `src/app/globals.css`. Inside an animated block use `overflow-clip`, not `overflow-hidden`, or scroll animations stop.
 - Call the API only through `src/lib/api.ts` in the browser and `src/lib/public-api.ts` on the server (public data only). No business rules here: the API decides.
+- `src/components/player.tsx` plays lessons and loads hls.js only when one opens. `src/lib/uploads.ts` sends lesson files and keeps going while the teacher moves between pages.
 - Next.js keeps earlier pages alive in the background. When the signed-in person changes, use `openFresh()`, not the router.

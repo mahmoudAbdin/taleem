@@ -3,10 +3,11 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { type ReactNode, Suspense } from "react";
 import { Icon, subjectIcon } from "@/components/icons";
+import { CourseItem } from "@/components/course";
 import { TeacherPhoto, yearsText } from "@/components/teacher";
 import { TextLink } from "@/components/ui";
 import { getTexts } from "@/i18n";
-import { getTeacher } from "@/lib/public-api";
+import { getTeacher, getTeacherCourses } from "@/lib/public-api";
 
 type Props = PageProps<"/[lang]/teachers/[id]">;
 
@@ -38,6 +39,7 @@ const wide = "mx-auto w-full max-w-[1160px] px-5 md:px-6";
 async function TeacherPage({ params }: Pick<Props, "params">) {
   const { lang, t, teacher } = await load(params);
   const { name, bio, school, yearsExperience, subjects } = teacher;
+  const courses = await getTeacherCourses(teacher.id);
   return (
     <>
       <div className="bg-primary text-on-primary">
@@ -69,7 +71,15 @@ async function TeacherPage({ params }: Pick<Props, "params">) {
           </section>
           <section>
             <h2 className="text-title font-bold">{t.teachers.courses}</h2>
-            <p className="mt-2 text-muted">{t.teachers.noCourses}</p>
+            {courses.length === 0 ? (
+              <p className="mt-2 text-muted">{t.teachers.noCourses}</p>
+            ) : (
+              <ul className="mt-3 grid gap-3 md:grid-cols-2 md:gap-4">
+                {courses.map((course) => (
+                  <CourseItem key={course.id} lang={lang} t={t} course={course} heading="h3" />
+                ))}
+              </ul>
+            )}
           </section>
         </div>
         <section>

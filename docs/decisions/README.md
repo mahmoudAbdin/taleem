@@ -17,3 +17,4 @@ One file per decision: the context, what we chose, the alternatives, and the con
 | [0011](0011-website-languages.md) | Website languages: one address per language, texts in the code | Accepted |
 | [0012](0012-photos-in-the-api.md) | Photos are prepared by the API at once, without the queue | Accepted |
 | [0013](0013-subjects-managed-by-admins.md) | Subjects are managed by admins; used ones are hidden, not deleted | Accepted |
+| [0014](0014-lesson-conversion.md) | How lessons are converted and played | Accepted |

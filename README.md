@@ -9,7 +9,8 @@ A **mobile app** is planned, so the API is built for any client, not just the we
 ```
 Taleem/
 ├── apps/
-│   ├── api/                 NestJS backend (REST API, port 4000)
+│   ├── api/                 NestJS backend (REST API, port 4000) and the media worker
+│   ├── delivery/            Cloudflare Worker that hands out lessons in production
 │   └── web/                 Next.js frontend (port 3000)
 ├── docs/                    All project documentation (start at docs/README.md)
 ├── .claude/skills/          BMAD Method agents (AI planning and development)
@@ -21,7 +22,7 @@ Taleem/
 
 ## Quick start (Docker)
 
-Requires Docker Desktop running. It also starts PostgreSQL, Redis and a test email inbox.
+Requires Docker Desktop running. It also starts PostgreSQL, Redis, a test email inbox and the worker that converts lessons.
 
 Development, with hot reload (edit files on your machine, the apps reload):
 

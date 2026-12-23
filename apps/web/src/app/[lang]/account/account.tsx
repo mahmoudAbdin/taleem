@@ -52,7 +52,14 @@ export function Account({ lang, t }: PageTexts) {
         </>
       )}
       {user.role === "admin" && <ButtonLink href={`/${lang}/admin`}>{t.account.adminPages}</ButtonLink>}
-      {user.role === "teacher" && <ButtonLink href={`/${lang}/account/teacher-page`}>{t.account.teacherPage}</ButtonLink>}
+      {user.role === "teacher" && (
+        <>
+          <ButtonLink href={`/${lang}/account/courses`}>{t.account.courses}</ButtonLink>
+          <ButtonLink look="quiet" href={`/${lang}/account/teacher-page`}>
+            {t.account.teacherPage}
+          </ButtonLink>
+        </>
+      )}
       {user.role === "student" && <ButtonLink href={`/${lang}/teachers`}>{t.account.findTeacher}</ButtonLink>}
       <Profile t={t} user={user} onSaved={(saved) => set({ user: saved })} />
       <ChangeEmail

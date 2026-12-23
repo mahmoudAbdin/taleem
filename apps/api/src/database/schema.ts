@@ -2,6 +2,7 @@
 // then read the SQL in apps/api/drizzle before committing it.
 import { sql } from 'drizzle-orm';
 import {
+  bigint,
   boolean,
   check,
   index,
@@ -15,6 +16,15 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
+
+/** What students can choose: sound only, small video, clear video. */
+export type LessonVersion = 'audio' | 'light' | 'clear';
+export type LessonFailure =
+  | 'not_media'
+  | 'no_sound'
+  | 'too_long'
+  | 'conversion_failed'
+  | 'upload_expired';
 
 const at = (name: string) =>
   timestamp(name, { withTimezone: true, mode: 'date' });
@@ -151,6 +161,96 @@ export const teacherSubjects = pgTable(
   (table) => [
     primaryKey({ columns: [table.profileId, table.subjectId] }),
     index('teacher_subjects_subject_id_idx').on(table.subjectId),
+  ],
+);
+
+export const courseStatus = pgEnum('course_status', [
+  'draft',
+  'published',
+  'unpublished',
+  'removed', // by an admin (E06)
+]);
+
+/** Students see a course only while it is published and its teacher is approved (INV-7, INV-10). */
+export const courses = pgTable(
+  'courses',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`uuidv7()`),
+    profileId: uuid('profile_id')
+      .notNull()
+      .references(() => teacherProfiles.id, { onDelete: 'cascade' }),
+    subjectId: text('subject_id')
+      .notNull()
+      .references(() => subjects.id),
+    title: text('title').notNull(),
+    description: text('description').notNull().default(''),
+    status: courseStatus('status').notNull().default('draft'),
+    // Names the cover's files, like teacher_profiles.photo_id.
+    coverId: uuid('cover_id'),
+    // The first time. A course that was ever published is never deleted.
+    publishedAt: at('published_at'),
+    createdAt: at('created_at').notNull().defaultNow(),
+    updatedAt: at('updated_at')
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (table) => [
+    index('courses_profile_id_id_idx').on(table.profileId, table.id),
+    index('courses_status_id_idx').on(table.status, table.id),
+    index('courses_subject_id_idx').on(table.subjectId),
+  ],
+);
+
+export const lessonState = pgEnum('lesson_state', [
+  'uploading',
+  'processing',
+  'ready',
+  'failed',
+]);
+export const lessonKind = pgEnum('lesson_kind', ['audio', 'video']);
+
+export const lessons = pgTable(
+  'lessons',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`uuidv7()`),
+    courseId: uuid('course_id')
+      .notNull()
+      .references(() => courses.id, { onDelete: 'cascade' }),
+    title: text('title').notNull(),
+    position: integer('position').notNull(),
+    free: boolean('free').notNull().default(false),
+    state: lessonState('state').notNull().default('uploading'),
+    // Guessed from the file's type, then corrected by the conversion.
+    kind: lessonKind('kind').notNull(),
+    // What the teacher is uploading. The same file continues an interrupted upload.
+    fileName: text('file_name').notNull(),
+    fileSize: bigint('file_size', { mode: 'number' }).notNull(),
+    fileType: text('file_type').notNull(),
+    originalKey: text('original_key').notNull(),
+    uploadId: text('upload_id'), // only for an upload in parts
+    // Set by the conversion: names the folder of the converted files.
+    mediaId: uuid('media_id'),
+    versions: text('versions')
+      .$type<LessonVersion>()
+      .array()
+      .notNull()
+      .default([]),
+    durationSeconds: integer('duration_seconds'),
+    failure: text('failure').$type<LessonFailure>(),
+    createdAt: at('created_at').notNull().defaultNow(),
+    updatedAt: at('updated_at')
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (table) => [
+    index('lessons_course_id_position_idx').on(table.courseId, table.position),
+    index('lessons_state_updated_at_idx').on(table.state, table.updatedAt),
   ],
 );
 

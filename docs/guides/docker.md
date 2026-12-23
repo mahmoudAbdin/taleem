@@ -18,6 +18,7 @@ Both run the API on **http://localhost:4000**, the website on **http://localhost
 | `postgres` | PostgreSQL 18, all data ([ADR 0009](../decisions/0009-postgresql-database.md)) | 5433 (user, password and database: `taleem`) |
 | `redis` | Queues (emails, daily clean-up) and attempt limits | 6380 |
 | `mailpit` | Catches every email. Nothing reaches real people | 8025 (inbox), 1025 (SMTP) |
+| `worker` | Converts uploaded lessons with FFmpeg, one at a time ([ADR 0014](../decisions/0014-lesson-conversion.md)) | |
 | `migrate` | Production-like stack only: updates the database, then exits | |
 
 Ports 5433 and 6380 avoid a PostgreSQL or Redis already installed on the computer.
@@ -78,7 +79,13 @@ The dev API applies new migrations when it starts. Without Docker: `npm run db:m
 
 ### Uploaded files
 
-The dev stack keeps them in `apps/api/storage/` on your computer (ignored by git). Delete the folder to start again; photos then disappear from the pages.
+The dev stack keeps them in `apps/api/storage/` on your computer (ignored by git). Delete the folder to start again; photos and lessons then disappear from the pages.
+
+Lessons are converted by the `worker` service. If a lesson stays on "preparing", look at its log:
+
+```powershell
+docker compose -f docker-compose.dev.yml logs -f worker
+```
 
 ### Approving a teacher
 
@@ -110,6 +117,26 @@ Note: on this Windows machine an Application Control policy blocks oxlint's nati
 
 The end-to-end tests make their own temporary databases and don't touch your data.
 
+The conversion test needs FFmpeg, so it runs in the worker's container and is skipped elsewhere. The offset keeps it apart from tests running at the same time:
+
+```powershell
+docker compose -f docker-compose.dev.yml exec -e TEST_REDIS_OFFSET=12 worker npm run test:e2e -- conversion
+```
+
+Uploads in parts, as in production, are tested against a local stand-in for R2:
+
+```powershell
+docker run --rm -d --name taleem-s3 -p 127.0.0.1:5555:5000 motoserver/moto
+```
+
+```powershell
+$env:S3_TEST_ENDPOINT="http://127.0.0.1:5555"; npm run test:e2e -w apps/api -- upload-in-parts
+```
+
+```powershell
+docker stop taleem-s3
+```
+
 ## Production-like stack
 
 Copy `.env.example` to `.env` once and fill in its secrets and its Cloudflare R2 test buckets (needed since E02: production never keeps files in a container). Changing them later signs out nobody, but a new `TOTP_ENCRYPTION_KEY` makes admins' authenticator apps stop working, and PostgreSQL keeps its first password.
@@ -118,6 +145,8 @@ Copy `.env.example` to `.env` once and fill in its secrets and its Cloudflare R2
 docker compose up --build
 ```
 
+- The media worker uses its own R2 key (`R2_WORKER_…`), limited to the originals and lessons buckets.
+- Lessons play through the [delivery Worker](../../apps/delivery/README.md) on Cloudflare. Until it is deployed, lessons upload and convert here but don't play.
 - The web container starts only after the API's health check (`/health`) passes.
 - `migrate` runs before the API starts.
 - Invite the first admin: `docker compose exec api node dist/admin/invite-first-admin.js you@example.com en`.
@@ -129,6 +158,7 @@ docker compose up --build
 | Image | Dockerfile | Targets |
 |---|---|---|
 | `taleem-api` | `apps/api/Dockerfile` | `dev`, `runtime` |
+| `taleem-worker` | `apps/api/Dockerfile` | `worker-dev`, `worker` |
 | `taleem-web` | `apps/web/Dockerfile` | `dev`, `runtime` |
 
 Both are built with the repository root as context because the root `package-lock.json` holds every dependency (npm workspaces). Build one by hand:

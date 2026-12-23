@@ -4,6 +4,57 @@ Every step taken on Taleem, newest first. Each entry says **what** was done, **w
 
 ---
 
+## 2026-12-23 — Step 27: Courses and lessons (E03)
+
+**Why:** the third epic. A teacher creates a course, uploads sound and video lessons, marks some as free and publishes it.
+
+**What changed**
+- **Database:** tables `courses` and `lessons`.
+- **API for teachers** (`/me/courses`, `/me/lessons`): create, change, order, publish, hide and delete. Publishing needs a description of 30 characters and one ready lesson, and a published course can't lose them. A course that was ever published can be hidden, not deleted. Uploading needs a verified email.
+- **API for everyone:** `/courses` (search by title, teacher and subject), `/courses/:id` and `/lessons/:id/play`. Only published courses of approved teachers are found (INV-7, INV-10). Free lessons play for everybody. Paid lessons play only for their teacher and admins until subscriptions exist (INV-3, E05).
+- **Uploading:** in 10 MB parts straight to storage, 3 at a time. A failed part is sent again alone, and the same file continues where it stopped. With local files: one request.
+- **Media worker:** a second program from the same code, in its own container, converts each lesson with FFmpeg ([ADR 0014](decisions/0014-lesson-conversion.md)). A teacher is told why a file was refused.
+- **Links** to lessons work for 2 hours (INV-6). `apps/delivery` holds the small Cloudflare program that checks them in production.
+- **Website:** my courses and the course editor (`/account/courses`), course search (`/courses`), the course page with a simple player, and courses on the teacher page. Arabic and English.
+- **Clean-up:** every night, lessons whose file did not arrive within a week are closed.
+- A subject that a course uses can't be deleted, like one that a teacher has.
+
+**Decided by us, for the founder to confirm:** the limits of 200 lessons a course, 100 courses a teacher and 6 hours a lesson; changes to a published course are live at once.
+
+**Not in this step**
+- The full player with progress (E04), subscriptions (E05), removing courses and the teacher approval page (E06).
+- The delivery program is not deployed: there is no Cloudflare account or media domain yet.
+
+**Commands**
+
+```powershell
+npm install hls.js -w apps/web
+```
+
+```powershell
+npm run db:generate -w apps/api -- --name courses-and-lessons
+```
+
+```powershell
+docker compose -f docker-compose.dev.yml up -d --build
+```
+
+**Checked**
+- 84 end-to-end tests (13 of them new: 8 for courses, 4 for conversion, 1 for uploading in parts) and 11 unit tests pass. Types and lint are clean. The API, worker and website production images build, and the worker's starts and checks its settings.
+- In the browser, with a sample teacher: create a course, upload a sound and a video lesson, publish, and play a free lesson. Changing from sound to light and clear video keeps the place. On phone size in Arabic, on desktop in English.
+- Uploading in parts in the browser, against a local stand-in for R2: a 65 MB file with one part failing, a stop, and a page reload after 3 of 7 parts: only the 4 missing parts were sent. A 45-second video was also converted through it.
+- Data rates on generated videos (in ADR 0014).
+
+**Not checked:** real R2 buckets, the delivery program on Cloudflare, a real iPhone, a slow connection in Sudan, files of several GB, and **real lessons**. The media design asks for five real lessons to be tested at 240p before this epic counts as finished.
+
+**Problems found and fixed**
+- The planned HE-AAC sound can't be made with the FFmpeg we install. Ordinary AAC is used.
+- Two test runs at the same time shared one Redis database and emptied each other's queues. `TEST_REDIS_OFFSET` keeps them apart.
+- After the last part, the page said "upload not completed" for a moment. The progress now stays until the new state is loaded.
+- The browser's own file button appeared in the browser's language. It has our own button now.
+
+---
+
 ## 2026-12-23 — Step 26: Admins manage the subjects
 
 **Why:** the founder asked for subjects to be data that the admin controls, not a fixed list.

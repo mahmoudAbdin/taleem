@@ -1,6 +1,6 @@
 import "server-only";
 import { cacheLife } from "next/cache";
-import type { Subject, Teacher, TeacherCard } from "./api";
+import type { Course, CourseCard, Subject, Teacher, TeacherCard } from "./api";
 
 // Inside Docker the web server reaches the API under another name than the browser does.
 const API_URL = process.env.API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
@@ -29,8 +29,28 @@ export async function getTeacher(id: string): Promise<Teacher | null> {
   return get<Teacher>(`/teachers/${encodeURIComponent(id)}`);
 }
 
-/** Always asked fresh. */
-export async function searchTeachers(search: Record<string, string>) {
-  const query = new URLSearchParams({ ...search, limit: "24" });
-  return (await get<{ items: TeacherCard[]; nextCursor: string | null }>(`/teachers?${query}`)) ?? { items: [], nextCursor: null };
+/** The same rules: an unpublished course is gone within 5 minutes. Its lessons stop at once. */
+export async function getCourse(id: string): Promise<Course | null> {
+  "use cache";
+  cacheLife(minute);
+  return get<Course>(`/courses/${encodeURIComponent(id)}`);
 }
+
+export async function getTeacherCourses(teacher: string): Promise<CourseCard[]> {
+  "use cache";
+  cacheLife(minute);
+  return (await get<{ items: CourseCard[] }>(`/courses?${new URLSearchParams({ teacher, limit: "50" })}`))?.items ?? [];
+}
+
+interface Found<T> {
+  items: T[];
+  nextCursor: string | null;
+}
+
+/** Always asked fresh. */
+async function search<T>(path: string, values: Record<string, string>): Promise<Found<T>> {
+  const query = new URLSearchParams({ ...values, limit: "24" });
+  return (await get<Found<T>>(`${path}?${query}`)) ?? { items: [], nextCursor: null };
+}
+export const searchTeachers = (values: Record<string, string>) => search<TeacherCard>("/teachers", values);
+export const searchCourses = (values: Record<string, string>) => search<CourseCard>("/courses", values);

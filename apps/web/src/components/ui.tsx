@@ -213,6 +213,40 @@ function Help({ id, problem, hint }: { id: string; problem?: string; hint?: stri
   );
 }
 
+/** One of many, such as a subject. */
+export function Select({ label, hint, options, ...props }: ComponentProps<"select"> & { label: string; hint?: string; options: [value: string, label: string][] }) {
+  const id = useId();
+  return (
+    <div className="flex flex-col gap-2">
+      <label htmlFor={id} className="text-label font-bold">
+        {label}
+      </label>
+      <select {...props} id={id} aria-describedby={`${id}-help`} className={`${inputLook} border-muted`}>
+        {options.map(([value, text]) => (
+          <option key={value} value={value}>
+            {text}
+          </option>
+        ))}
+      </select>
+      <Help id={id} hint={hint} />
+    </div>
+  );
+}
+
+/** A square button with a drawing. `label` says what it does. */
+export function IconButton({ label, icon, ...props }: { label: string; icon: IconName; disabled?: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      {...props}
+      className="flex size-12 shrink-0 items-center justify-center rounded-md border border-muted text-primary transition-colors hover:border-primary hover:bg-surface-soft disabled:pointer-events-none disabled:opacity-40"
+    >
+      <Icon name={icon} />
+    </button>
+  );
+}
+
 /** A longer text. It grows with what is written in browsers that support it. */
 export function TextArea({ label, hint, className = "", ...props }: ComponentProps<"textarea"> & { label: string; hint?: string }) {
   const id = useId();

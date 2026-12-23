@@ -48,7 +48,11 @@ export async function startApp() {
   const files = await mkdtemp(join(tmpdir(), 'taleem-files-'));
   const redisUrl = new URL(REDIS);
   // Test files run at the same time: each worker gets its own Redis database (1 to 15; 0 is development).
-  redisUrl.pathname = `/${(Number(process.env.VITEST_POOL_ID ?? 1) % 15) + 1}`;
+  // Two runs at the same time, such as this computer and the worker's container, need different offsets.
+  const pool =
+    Number(process.env.VITEST_POOL_ID ?? 1) +
+    Number(process.env.TEST_REDIS_OFFSET ?? 0);
+  redisUrl.pathname = `/${(pool % 15) + 1}`;
   const redis = new Redis(redisUrl.href);
   await redis.flushdb();
   Object.assign(process.env, {
@@ -61,6 +65,7 @@ export async function startApp() {
     MAIL_FROM: 'Taleem <no-reply@taleem.test>',
     AUTH_SECRET: 'test-auth-secret-0123456789-0123456789',
     TOTP_ENCRYPTION_KEY: 'test-totp-key-0123456789-0123456789',
+    MEDIA_TOKEN_KEY: 'test-media-key-0123456789-0123456789',
     STORAGE_LOCAL_ROOT: files,
     STORAGE_SIGNING_KEY: 'test-storage-key-0123456789-0123456789',
   });

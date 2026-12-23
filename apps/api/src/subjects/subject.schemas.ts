@@ -16,8 +16,9 @@ export const toSubject = (row: typeof subjects.$inferSelect): Subject => ({
 /** What admins see. */
 export const managedSubjectSchema = subjectSchema.extend({
   hidden: z.boolean(),
-  /** How many teachers have it. It can only be deleted at 0. */
+  /** How many teachers and courses have it. It can only be deleted when both are 0. */
   teachers: z.number().int(),
+  courses: z.number().int(),
 });
 export type ManagedSubject = z.infer<typeof managedSubjectSchema>;
 

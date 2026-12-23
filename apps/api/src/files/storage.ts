@@ -4,45 +4,48 @@ import {
   type StorageDisk,
   type StorageModuleOptions,
 } from '@nestjs/storage';
-import type { Env } from '../config/env.js';
+import type { Env, WorkerEnv } from '../config/env.js';
 
 /** Private: files as people sent them, not checked yet. */
 export const ORIGINALS = 'originals';
+/** Private: converted lessons, opened with an expiring link. */
+export const LESSONS = 'lessons';
 /** Public: small, cleaned pictures. */
 export const IMAGES = 'images';
 
+type Storage = StorageModuleOptions & { disks: Record<string, StorageDisk> };
+
+const r2 = (env: WorkerEnv) => ({
+  endpoint: env.R2_ENDPOINT,
+  region: 'auto',
+  credentials: {
+    accessKeyId: env.R2_ACCESS_KEY_ID!,
+    secretAccessKey: env.R2_SECRET_ACCESS_KEY!,
+  },
+});
+
 /**
  * The areas where files are kept. Code asks for an area and never knows whether it is a folder or
- * R2. `lessons` and `identity` are added with E03 and E06 (docs/architecture/media-and-performance.md).
+ * R2. `identity` is added with E06 (docs/architecture/media-and-performance.md).
  */
-export function createStorage(
-  env: Env,
-): StorageModuleOptions & { disks: Record<string, StorageDisk> } {
-  if (env.STORAGE_DRIVER === 'r2') {
-    const r2 = {
-      endpoint: env.R2_ENDPOINT,
-      region: 'auto',
-      credentials: {
-        accessKeyId: env.R2_ACCESS_KEY_ID!,
-        secretAccessKey: env.R2_SECRET_ACCESS_KEY!,
-      },
-    };
+export function createStorage(env: Env): Storage {
+  if (env.STORAGE_DRIVER === 'r2')
     return {
       default: ORIGINALS,
       disks: {
-        [ORIGINALS]: new S3Disk({ ...r2, bucket: env.R2_BUCKET_ORIGINALS! }),
+        ...createWorkerStorage(env).disks,
         [IMAGES]: new S3Disk({
-          ...r2,
+          ...r2(env),
           bucket: env.R2_BUCKET_IMAGES!,
           publicUrl: env.IMAGES_BASE_URL,
         }),
       },
     };
-  }
   const files = `${env.API_URL}/api/v1/files`;
   return {
     default: ORIGINALS,
     disks: {
+      ...createWorkerStorage(env).disks,
       [ORIGINALS]: new LocalDisk({
         root: `${env.STORAGE_LOCAL_ROOT}/${ORIGINALS}`,
         signedUrls: {
@@ -55,5 +58,27 @@ export function createStorage(
         publicUrl: `${files}/${IMAGES}`,
       }),
     },
+  };
+}
+
+/** The two areas the media worker needs. */
+export function createWorkerStorage(env: WorkerEnv): Storage {
+  const local = (area: string) =>
+    new LocalDisk({ root: `${env.STORAGE_LOCAL_ROOT}/${area}` });
+  return {
+    default: ORIGINALS,
+    disks:
+      env.STORAGE_DRIVER === 'r2'
+        ? {
+            [ORIGINALS]: new S3Disk({
+              ...r2(env),
+              bucket: env.R2_BUCKET_ORIGINALS!,
+            }),
+            [LESSONS]: new S3Disk({
+              ...r2(env),
+              bucket: env.R2_BUCKET_LESSONS!,
+            }),
+          }
+        : { [ORIGINALS]: local(ORIGINALS), [LESSONS]: local(LESSONS) },
   };
 }

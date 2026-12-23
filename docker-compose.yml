@@ -85,7 +85,11 @@ services:
       R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:?see .env.example}
       R2_BUCKET_ORIGINALS: ${R2_BUCKET_ORIGINALS:?see .env.example}
       R2_BUCKET_IMAGES: ${R2_BUCKET_IMAGES:?see .env.example}
+      R2_BUCKET_LESSONS: ${R2_BUCKET_LESSONS:?see .env.example}
       IMAGES_BASE_URL: ${IMAGES_BASE_URL:?see .env.example}
+      # Lessons are played through the delivery Worker (apps/delivery), which has the same key.
+      MEDIA_BASE_URL: ${MEDIA_BASE_URL:?see .env.example}
+      MEDIA_TOKEN_KEY: ${MEDIA_TOKEN_KEY:?see .env.example}
     ports:
       - "4000:4000"
     healthcheck:
@@ -93,6 +97,31 @@ services:
       interval: 10s
       timeout: 3s
       retries: 5
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Converts uploaded lessons with FFmpeg. It opens files from strangers, so it gets no other secret.
+  worker:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: worker
+    image: taleem-worker
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://taleem:${POSTGRES_PASSWORD}@postgres:5432/taleem
+      REDIS_URL: redis://redis:6379
+      STORAGE_DRIVER: r2
+      R2_ENDPOINT: ${R2_ENDPOINT:?see .env.example}
+      # A key for the originals and lessons buckets only.
+      R2_ACCESS_KEY_ID: ${R2_WORKER_ACCESS_KEY_ID:?see .env.example}
+      R2_SECRET_ACCESS_KEY: ${R2_WORKER_SECRET_ACCESS_KEY:?see .env.example}
+      R2_BUCKET_ORIGINALS: ${R2_BUCKET_ORIGINALS:?see .env.example}
+      R2_BUCKET_LESSONS: ${R2_BUCKET_LESSONS:?see .env.example}
     depends_on:
       migrate:
         condition: service_completed_successfully

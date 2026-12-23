@@ -5,6 +5,9 @@ export type ErrorCode =
   | 'account_suspended'
   | 'already_submitted'
   | 'already_verified'
+  | 'course_incomplete'
+  | 'course_removed'
+  | 'course_was_published'
   | 'email_taken'
   | 'email_unverified'
   | 'invalid_code'
@@ -12,10 +15,15 @@ export type ErrorCode =
   | 'invalid_link'
   | 'invalid_photo'
   | 'invitation_exists'
+  | 'lesson_not_ready'
+  | 'limit_reached'
   | 'profile_incomplete'
   | 'subject_exists'
   | 'subject_in_use'
+  | 'subscription_needed'
   | 'too_many_attempts'
+  | 'upload_closed'
+  | 'upload_incomplete'
   | 'weak_password'
   | 'wrong_password';
 
@@ -36,3 +44,9 @@ export const tooManyAttempts = (retryAfter: number) =>
   apiError(429, 'too_many_attempts', 'Too many attempts. Try again later.', {
     retryAfter,
   });
+
+/** An unverified account can't publish, upload or ask for approval. */
+export function assertVerified(user: { emailVerified: boolean }) {
+  if (!user.emailVerified)
+    throw apiError(403, 'email_unverified', 'Verify your email first');
+}

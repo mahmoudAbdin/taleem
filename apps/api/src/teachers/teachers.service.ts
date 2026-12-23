@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { apiError } from '../common/api-error.js';
+import { apiError, assertVerified } from '../common/api-error.js';
 import { PhotosService } from '../files/photos.service.js';
 import { LimitsService } from '../limits/limits.service.js';
 import { SubjectsService } from '../subjects/subjects.service.js';
@@ -97,7 +97,7 @@ export class TeachersService {
   }
 
   async submit(user: User): Promise<MyProfile> {
-    verified(user);
+    assertVerified(user);
     const profile = await this.teachers.ofUser(user.id);
     const gaps = missing(profile);
     if (gaps.length) throw incomplete(gaps);
@@ -115,7 +115,7 @@ export class TeachersService {
     user: User,
     upload: Parameters<PhotosService['createUpload']>[1],
   ) {
-    verified(user);
+    assertVerified(user);
     await this.limits.take({
       key: `photo-hour:${user.id}`,
       max: 20,
@@ -125,7 +125,7 @@ export class TeachersService {
   }
 
   async setPhoto(user: User, key: string): Promise<MyProfile> {
-    verified(user);
+    assertVerified(user);
     const photoId = await this.photos.publish(user.id, key);
     return this.replacePhoto(user, photoId);
   }
@@ -180,9 +180,4 @@ export class TeachersService {
       missing: missing(profile),
     };
   }
-}
-
-function verified(user: User) {
-  if (!user.emailVerified)
-    throw apiError(403, 'email_unverified', 'Verify your email first');
 }

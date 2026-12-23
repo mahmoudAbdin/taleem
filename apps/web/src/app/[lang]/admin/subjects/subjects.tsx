@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { Icon, subjectIcon } from "@/components/icons";
-import { Button, Field, Form, Notice, Panel, Problem, Section, TextLink } from "@/components/ui";
+import { Button, Field, Form, IconButton, Notice, Panel, Problem, Section, TextLink } from "@/components/ui";
 import type { Dictionary } from "@/i18n";
 import { api, ApiError, errorText, type Subject } from "@/lib/api";
 import { useLoad, useRequest } from "@/lib/hooks";
@@ -14,6 +14,7 @@ const PATH = "/admin/subjects";
 interface ManagedSubject extends Subject {
   hidden: boolean;
   teachers: number;
+  courses: number;
 }
 
 export function AdminSubjects({ lang, t }: PageTexts) {
@@ -62,11 +63,11 @@ export function AdminSubjects({ lang, t }: PageTexts) {
                     {subject.hidden && <span className="ms-2 rounded-sm bg-surface-soft px-2 py-1 text-small">{s.hidden}</span>}
                   </p>
                   <p className="text-small break-words text-muted">
-                    <bdi>{subject.name[lang === "ar" ? "en" : "ar"]}</bdi> · {s.teachers.replace("{n}", String(subject.teachers))}
+                    <bdi>{subject.name[lang === "ar" ? "en" : "ar"]}</bdi> · {s.teachers.replace("{n}", String(subject.teachers))} · {s.courses.replace("{n}", String(subject.courses))}
                   </p>
                 </div>
-                <Move label={s.up.replace("{name}", subject.name[lang])} icon="up" disabled={pending || index === 0} onClick={() => move(index, -1)} />
-                <Move
+                <IconButton label={s.up.replace("{name}", subject.name[lang])} icon="up" disabled={pending || index === 0} onClick={() => move(index, -1)} />
+                <IconButton
                   label={s.down.replace("{name}", subject.name[lang])}
                   icon="down"
                   disabled={pending || index === items.length - 1}
@@ -95,7 +96,7 @@ export function AdminSubjects({ lang, t }: PageTexts) {
                     >
                       {subject.hidden ? s.show : s.hide}
                     </Button>
-                    {subject.teachers === 0 && (
+                    {subject.teachers + subject.courses === 0 && (
                       <Button
                         look="quiet"
                         disabled={pending}
@@ -126,19 +127,6 @@ export function AdminSubjects({ lang, t }: PageTexts) {
       </Section>
       <TextLink href={`/${lang}/admin`}>{t.admin.title}</TextLink>
     </Panel>
-  );
-}
-
-function Move({ label, icon, ...props }: { label: string; icon: "up" | "down"; disabled: boolean; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      {...props}
-      className="flex size-12 shrink-0 items-center justify-center rounded-md border border-muted text-primary transition-colors hover:border-primary hover:bg-surface-soft disabled:pointer-events-none disabled:opacity-40"
-    >
-      <Icon name={icon} />
-    </button>
   );
 }
 

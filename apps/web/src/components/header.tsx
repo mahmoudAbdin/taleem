@@ -51,6 +51,9 @@ export function Header({ lang, brand, t }: { lang: Locale; brand: string; t: Dic
           <Link href={`/${lang}/teachers`} className={`${look} ${start ? "max-lg:hidden" : ""}`}>
             {t.teachers}
           </Link>
+          <Link href={`/${lang}/courses`} className={`${look} max-lg:hidden`}>
+            {t.courses}
+          </Link>
           {!account && (
             <Link href={`/${lang}/${start ? "sign-in" : "account"}`} className={look}>
               {start ? t.signIn : t.account}

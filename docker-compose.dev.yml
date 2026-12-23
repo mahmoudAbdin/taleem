@@ -66,6 +66,7 @@ services:
       API_URL: http://localhost:4000
       STORAGE_DRIVER: local
       STORAGE_SIGNING_KEY: development-only-storage-key-0123456789
+      MEDIA_TOKEN_KEY: development-only-media-key-0123456789ab
       # File watching through Windows bind mounts needs polling:
       TSC_WATCHFILE: DynamicPriorityPolling
       TSC_WATCHDIRECTORY: DynamicPriorityPolling
@@ -80,6 +81,26 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+
+  # Converts uploaded lessons with FFmpeg. Shares apps/api/storage with the API.
+  worker:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: worker-dev
+    environment:
+      DATABASE_URL: postgres://taleem:taleem@postgres:5432/taleem
+      REDIS_URL: redis://redis:6379
+      STORAGE_DRIVER: local
+      TSC_WATCHFILE: DynamicPriorityPolling
+      TSC_WATCHDIRECTORY: DynamicPriorityPolling
+    cpus: 4 # a conversion must not slow down the rest of your computer
+    volumes:
+      - ./apps/api:/repo/apps/api
+      - api_node_modules:/repo/node_modules
+      - /repo/apps/api/node_modules
+    depends_on:
+      - api
 
   web:
     build:

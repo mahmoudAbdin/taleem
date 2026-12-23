@@ -12,7 +12,12 @@ import {
   isForeignKeyViolation,
   isUniqueViolation,
 } from '../database/database.js';
-import { adminAudit, subjects, teacherSubjects } from '../database/schema.js';
+import {
+  adminAudit,
+  courses,
+  subjects,
+  teacherSubjects,
+} from '../database/schema.js';
 import type { User } from '../users/user.js';
 import {
   type ManagedSubject,
@@ -41,15 +46,19 @@ export class SubjectsService {
 
   async all(): Promise<ManagedSubject[]> {
     const rows = await this.db
-      .select({ subject: subjects, teachers: count(teacherSubjects.profileId) })
+      .select({
+        subject: subjects,
+        teachers: count(teacherSubjects.profileId),
+        courses: this.db.$count(courses, eq(courses.subjectId, subjects.id)),
+      })
       .from(subjects)
       .leftJoin(teacherSubjects, eq(teacherSubjects.subjectId, subjects.id))
       .groupBy(subjects.id)
       .orderBy(asc(subjects.position), asc(subjects.id));
-    return rows.map(({ subject, teachers }) => ({
+    return rows.map(({ subject, ...used }) => ({
       ...toSubject(subject),
       hidden: subject.hidden,
-      teachers,
+      ...used,
     }));
   }
 
@@ -145,7 +154,11 @@ export class SubjectsService {
       if (isUniqueViolation(error))
         throw apiError(409, 'subject_exists', 'This name is already used');
       if (isForeignKeyViolation(error))
-        throw apiError(409, 'subject_in_use', 'Teachers have it: hide it');
+        throw apiError(
+          409,
+          'subject_in_use',
+          'Teachers or courses have it: hide it',
+        );
       throw error;
     });
   }

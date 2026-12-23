@@ -1,0 +1,7 @@
+{
+  // Its own output folder: in development the API and the worker compile side by side.
+  "extends": "./tsconfig.build.json",
+  "compilerOptions": {
+    "outDir": "./dist-worker"
+  }
+}

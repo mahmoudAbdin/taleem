@@ -9,6 +9,7 @@ const base = {
   MAIL_FROM: 'x',
   AUTH_SECRET: 'x'.repeat(32),
   TOTP_ENCRYPTION_KEY: 'x'.repeat(32),
+  MEDIA_TOKEN_KEY: 'x'.repeat(32),
 };
 const r2 = {
   STORAGE_DRIVER: 'r2',
@@ -17,6 +18,8 @@ const r2 = {
   R2_SECRET_ACCESS_KEY: 'secret',
   R2_BUCKET_ORIGINALS: 'taleem-originals',
   R2_BUCKET_IMAGES: 'taleem-images',
+  R2_BUCKET_LESSONS: 'taleem-lessons',
+  MEDIA_BASE_URL: 'https://media.example.com',
   IMAGES_BASE_URL: 'https://images.example.com',
 };
 const wrong = (settings: object) =>

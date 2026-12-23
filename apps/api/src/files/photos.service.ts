@@ -13,7 +13,12 @@ import { IMAGES, ORIGINALS } from './storage.js';
 
 export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
-const SIZES = { small: 96, medium: 256, large: 512 } as const;
+/** Width and height of each copy. */
+const SHAPES = {
+  photos: { small: [96, 96], medium: [256, 256], large: [512, 512] },
+  covers: { small: [400, 225], large: [800, 450] },
+} as const;
+type Shape = keyof typeof SHAPES;
 /** Stops small files that unpack into enormous pictures. Covers phone cameras up to 100 megapixels. */
 const MAX_PIXELS = 100_000_000;
 
@@ -22,6 +27,7 @@ export const photoSchema = z.object({
   medium: z.url(),
   large: z.url(),
 });
+export const coverSchema = z.object({ small: z.url(), large: z.url() });
 export const photoUploadSchema = z.object({
   contentType: z.enum(PHOTO_TYPES),
   size: z.number().int().min(1).max(MAX_PHOTO_BYTES),
@@ -38,7 +44,7 @@ export const photoUploadResponse = z.object({
 const invalidPhoto = () =>
   apiError(400, 'invalid_photo', 'Not a JPG, PNG or WebP photo we can read');
 
-/** Square photos of people: uploaded to a private area, then published as small, cleaned copies. */
+/** Photos of teachers and covers of courses: uploaded to a private area, then published as small, cleaned copies. */
 @Injectable()
 export class PhotosService {
   private readonly logger = new Logger(PhotosService.name);
@@ -70,7 +76,11 @@ export class PhotosService {
   }
 
   /** Checks an uploaded file and publishes its copies. Returns the new photo's id. */
-  async publish(ownerId: string, key: string): Promise<string> {
+  async publish(
+    ownerId: string,
+    key: string,
+    shape: Shape = 'photos',
+  ): Promise<string> {
     const prefix = incoming(ownerId);
     // Only a file this person uploaded: a key could otherwise name anybody's file.
     if (
@@ -81,11 +91,14 @@ export class PhotosService {
     try {
       if ((await this.originals.stat(key)).size > MAX_PHOTO_BYTES)
         throw invalidPhoto();
-      const copies = await this.copies(await this.originals.getBuffer(key));
+      const copies = await this.copies(
+        await this.originals.getBuffer(key),
+        shape,
+      );
       const id = randomUUID();
       await Promise.all(
-        copies.map(([size, data]) =>
-          this.images.put(file(id, size), data, {
+        copies.map(([width, data]) =>
+          this.images.put(file(shape, id, width), data, {
             contentType: 'image/webp',
             cacheControl: 'public, max-age=31536000, immutable',
           }),
@@ -103,37 +116,48 @@ export class PhotosService {
 
   urls(id: string | null): z.infer<typeof photoSchema> | null {
     if (!id) return null;
+    const { small, medium, large } = SHAPES.photos;
     return {
-      small: this.images.url(file(id, 'small')),
-      medium: this.images.url(file(id, 'medium')),
-      large: this.images.url(file(id, 'large')),
+      small: this.images.url(file('photos', id, small[0])),
+      medium: this.images.url(file('photos', id, medium[0])),
+      large: this.images.url(file('photos', id, large[0])),
+    };
+  }
+
+  coverUrls(id: string | null): z.infer<typeof coverSchema> | null {
+    if (!id) return null;
+    const { small, large } = SHAPES.covers;
+    return {
+      small: this.images.url(file('covers', id, small[0])),
+      large: this.images.url(file('covers', id, large[0])),
     };
   }
 
   /** The photo is already replaced or gone from its page, so a failure here is only untidy. */
-  async remove(id: string | null): Promise<void> {
+  async remove(id: string | null, shape: Shape = 'photos'): Promise<void> {
     if (!id) return;
-    for (const size of sizes)
-      await this.images
-        .delete(file(id, size))
-        .catch((error: Error) =>
-          this.logger.warn(`Old photo not deleted: ${error.message}`),
-        );
+    await this.images
+      .delete(
+        Object.values(SHAPES[shape]).map(([width]) => file(shape, id, width)),
+      )
+      .catch((error: Error) =>
+        this.logger.warn(`Old photo not deleted: ${error.message}`),
+      );
   }
 
   /** Writing a new picture drops everything hidden in the old one, such as its location. */
-  private async copies(data: Buffer) {
+  private async copies(data: Buffer, shape: Shape) {
     const type = detectContentType(data);
     if (!PHOTO_TYPES.some((allowed) => allowed === type)) throw invalidPhoto();
     try {
       return await Promise.all(
-        sizes.map(
-          async (size) =>
+        Object.values(SHAPES[shape]).map(
+          async ([width, height]) =>
             [
-              size,
+              width,
               await sharp(data, { limitInputPixels: MAX_PIXELS })
                 .rotate() // as the camera was held
-                .resize(SIZES[size], SIZES[size], { position: 'attention' })
+                .resize(width, height, { position: 'attention' })
                 .webp({ quality: 78 })
                 .toBuffer(),
             ] as const,
@@ -145,7 +169,6 @@ export class PhotosService {
   }
 }
 
-type Size = keyof typeof SIZES;
-const sizes = Object.keys(SIZES) as Size[];
 const incoming = (ownerId: string) => `incoming/photos/${ownerId}/`;
-const file = (id: string, size: Size) => `photos/${id}/${SIZES[size]}.webp`;
+const file = (shape: Shape, id: string, width: number) =>
+  `${shape}/${id}/${width}.webp`;

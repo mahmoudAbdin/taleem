@@ -18,8 +18,8 @@ export type ProfileWithPerson = ProfileRow & {
   subjects: Subject[];
 };
 
-/** INV-10: the only profiles students may ever see. */
-const visible = and(
+/** INV-10: the only profiles students may ever see. For queries that join `users`. */
+export const visible = and(
   eq(teacherProfiles.status, 'approved'),
   isNull(users.suspendedAt),
 );

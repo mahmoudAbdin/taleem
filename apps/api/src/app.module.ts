@@ -9,12 +9,14 @@ import { StorageModule } from '@nestjs/storage';
 import { AdminModule } from './admin/admin.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { env } from './config/env.js';
+import { CoursesModule } from './courses/courses.module.js';
 import { EmailsModule } from './emails/emails.module.js';
 import { HealthController } from './health/health.controller.js';
 import { LimitsModule } from './limits/limits.module.js';
 import { MaintenanceModule } from './maintenance/maintenance.module.js';
 import { FilesModule } from './files/files.module.js';
 import { createStorage } from './files/storage.js';
+import { MediaModule } from './media/media.module.js';
 import { SubjectsModule } from './subjects/subjects.module.js';
 import { TeachersModule } from './teachers/teachers.module.js';
 import { UsersModule } from './users/users.module.js';
@@ -61,6 +63,8 @@ import { UsersModule } from './users/users.module.js';
     FilesModule,
     SubjectsModule,
     TeachersModule,
+    CoursesModule,
+    MediaModule,
     MaintenanceModule,
   ],
   controllers: [HealthController],

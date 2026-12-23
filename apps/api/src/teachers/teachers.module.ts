@@ -11,6 +11,6 @@ import { TeachersService } from './teachers.service.js';
   imports: [FilesModule, SubjectsModule],
   controllers: [TeachersController, MyTeacherProfileController],
   providers: [TeachersService, TeachersRepository, TeacherPolicy],
-  exports: [TeachersService],
+  exports: [TeachersService, TeachersRepository, TeacherPolicy],
 })
 export class TeachersModule {}

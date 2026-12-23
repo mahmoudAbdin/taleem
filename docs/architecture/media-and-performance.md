@@ -56,10 +56,12 @@ A separate worker process (same codebase as the API, its own container) takes jo
 
 | Version | Picture | Total bitrate | Data per hour | Player choice |
 |---|---|---|---|---|
-| Audio | none | 32 kbps (HE-AAC, mono) | **14 MB** | Audio only |
+| Audio | none | 32 kbps (AAC, mono) | **15 MB** | Audio only |
 | Light | 240p | 150 kbps | **68 MB** | Light video |
 | Medium | 360p | 300 kbps | 135 MB | Clear video, chosen automatically |
 | Clear | 480p | 500 kbps | 225 MB | Clear video, chosen automatically |
+
+How it was built, and what was measured: [ADR 0014](../decisions/0014-lesson-conversion.md).
 
 - These rates suit a teacher, a board or slides, which move little. **Test them on five real lessons before E03 is finished**: writing on the board must be readable at 240p.
 - Video uses H.264, which old phones can play.
@@ -71,8 +73,8 @@ A separate worker process (same codebase as the API, its own container) takes jo
 
 1. The player asks the API to play a lesson.
 2. The API checks that the lesson is free or that the student has an active subscription (INV-3).
-3. The API returns `https://<media domain>/<token>/<lesson>/master.m3u8`. The token holds the lesson and expiry time, and is signed.
-4. A small program at the CDN checks the token on every piece, then serves it from the nearby cache or from storage.
+3. The API returns three addresses, for sound only, light and clear video: `https://<media domain>/<token>/<lesson files>/audio.m3u8`, `light.m3u8` and `clear.m3u8`. The token is the expiry time and a signature that covers it and the lesson.
+4. A small program at the CDN ([`apps/delivery`](../../apps/delivery/README.md)) checks the token on every piece, then serves it from the nearby cache or from storage.
 
 **Why the token is in the address:** each piece inherits it, so it works the same in browsers, iPhones and the future mobile app, without cookies. The cache ignores the token, so all students share the same cached copy.
 
@@ -121,11 +123,12 @@ Settings, read once at startup:
 | `IMAGES_BASE_URL` | r2 | Public address of the `images` bucket |
 | `R2_BUCKET_ORIGINALS`, `R2_BUCKET_LESSONS`, `R2_BUCKET_IMAGES`, `R2_BUCKET_IDENTITY` | r2 | Bucket names |
 
-Built so far (E02): the areas `originals` and `images`, and their settings. `MEDIA_*`, the lessons bucket and the identity bucket come with E03 and E06.
+Built so far: `originals` and `images` (E02), `lessons` and `MEDIA_*` (E03). The identity bucket comes with E06. The worker reads only the storage settings it needs (`workerEnvSchema` in `env.ts`) and should get its own R2 key, limited to `originals` and `lessons`.
 
 What the R2 buckets need, set once in Cloudflare:
 
-- `originals`: private. CORS allows `PUT` with the `Content-Type` header from the website's address. A rule deletes files under `incoming/` after one day.
+- `originals`: private. CORS allows `PUT` with the `Content-Type` header from the website's address. A rule deletes files under `incoming/` after one day. Lessons are under `lessons/` and are kept. Unfinished uploads in parts are dropped by R2 after 7 days, its default.
+- `lessons`: private. Only the media worker writes to it, and only the delivery Worker reads it.
 - `images`: public, on its own address (`IMAGES_BASE_URL`).
 
 Rules:
@@ -205,9 +208,9 @@ The CDN carries the media traffic. The API only sees small requests, so one mode
 |---|---|
 | Before E03 | Test from phones in Sudan: open a page, play a sample lesson, upload a file. Confirm the services work there |
 | E02 | Storage setting (local folder or R2); teacher photo uploads. **Built**, not yet tried on real R2 buckets |
-| E03, small | Course image uploads, with the same photo code |
-| E03 | Upload in parts, queue, worker, four versions, lesson states |
-| E03, small | Signed links and a simple player, so free lessons and admin review work |
+| E03, small | Course image uploads, with the same photo code. **Built** |
+| E03 | Upload in parts, queue, worker, four versions, lesson states. **Built**, tried on a local stand-in for R2, not on real buckets or real lessons |
+| E03, small | Signed links and a simple player, so free lessons and admin review work. **Built**; the delivery Worker is written but not deployed |
 | E04 | Full player: quality choice, load ahead, resume, playback reports |
 | E06 | ID document upload, admin viewing with a record of each view, automatic deletion |
 | Before launch | Load test at 2 times the expected peak; alerts on playback errors, queue wait and API speed |
