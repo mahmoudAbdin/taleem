@@ -12,6 +12,8 @@ export const ORIGINALS = 'originals';
 export const LESSONS = 'lessons';
 /** Public: small, cleaned pictures. */
 export const IMAGES = 'images';
+/** Private: teachers' ID documents. Admins open one at a time with a 5-minute link. */
+export const IDENTITY = 'identity';
 
 type Storage = StorageModuleOptions & { disks: Record<string, StorageDisk> };
 
@@ -26,7 +28,7 @@ const r2 = (env: WorkerEnv) => ({
 
 /**
  * The areas where files are kept. Code asks for an area and never knows whether it is a folder or
- * R2. `identity` is added with E06 (docs/architecture/media-and-performance.md).
+ * R2 (docs/architecture/media-and-performance.md). The media worker never gets `identity`.
  */
 export function createStorage(env: Env): Storage {
   if (env.STORAGE_DRIVER === 'r2')
@@ -39,6 +41,8 @@ export function createStorage(env: Env): Storage {
           bucket: env.R2_BUCKET_IMAGES!,
           publicUrl: env.IMAGES_BASE_URL,
         }),
+        // No public address: R2 signs each link itself.
+        [IDENTITY]: new S3Disk({ ...r2(env), bucket: env.R2_BUCKET_IDENTITY! }),
       },
     };
   const files = `${env.API_URL}/api/v1/files`;
@@ -56,6 +60,14 @@ export function createStorage(env: Env): Storage {
       [IMAGES]: new LocalDisk({
         root: `${env.STORAGE_LOCAL_ROOT}/${IMAGES}`,
         publicUrl: `${files}/${IMAGES}`,
+      }),
+      // Its own route, never FilesController: see IdentityFilesController.
+      [IDENTITY]: new LocalDisk({
+        root: `${env.STORAGE_LOCAL_ROOT}/${IDENTITY}`,
+        signedUrls: {
+          baseUrl: `${env.API_URL}/api/v1/identity-files`,
+          keys: [env.STORAGE_SIGNING_KEY!],
+        },
       }),
     },
   };

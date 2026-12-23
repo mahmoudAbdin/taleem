@@ -86,6 +86,7 @@ services:
       R2_BUCKET_ORIGINALS: ${R2_BUCKET_ORIGINALS:?see .env.example}
       R2_BUCKET_IMAGES: ${R2_BUCKET_IMAGES:?see .env.example}
       R2_BUCKET_LESSONS: ${R2_BUCKET_LESSONS:?see .env.example}
+      R2_BUCKET_IDENTITY: ${R2_BUCKET_IDENTITY:?see .env.example}
       IMAGES_BASE_URL: ${IMAGES_BASE_URL:?see .env.example}
       # Lessons are played through the delivery Worker (apps/delivery), which has the same key.
       MEDIA_BASE_URL: ${MEDIA_BASE_URL:?see .env.example}

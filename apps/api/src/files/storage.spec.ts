@@ -1,5 +1,5 @@
-import { envSchema } from '../config/env.js';
-import { createStorage } from './storage.js';
+import { envSchema, workerEnvSchema } from '../config/env.js';
+import { createStorage, createWorkerStorage } from './storage.js';
 
 const base = {
   WEB_URL: 'http://localhost:3000',
@@ -19,6 +19,7 @@ const r2 = {
   R2_BUCKET_ORIGINALS: 'taleem-originals',
   R2_BUCKET_IMAGES: 'taleem-images',
   R2_BUCKET_LESSONS: 'taleem-lessons',
+  R2_BUCKET_IDENTITY: 'taleem-identity',
   MEDIA_BASE_URL: 'https://media.example.com',
   IMAGES_BASE_URL: 'https://images.example.com',
 };
@@ -52,5 +53,22 @@ describe('storage settings', () => {
     expect(disks.images.url('photos/a/96.webp')).toBe(
       'https://images.example.com/photos/a/96.webp',
     );
+  });
+
+  it('keeps ID documents in a private area the media worker never gets', async () => {
+    const { disks } = createStorage(envSchema.parse({ ...base, ...r2 }));
+    const view = await disks.identity.signedUrl('documents/a/b', {
+      expiresIn: 300_000,
+    });
+    expect(view).toContain('taleem-identity');
+    expect(view).toContain('X-Amz-Expires=300');
+    expect(() => disks.identity.url('documents/a/b')).toThrow();
+    const worker = createWorkerStorage(
+      workerEnvSchema.parse({ ...base, ...r2 }),
+    );
+    expect(Object.keys(worker.disks)).toEqual(['originals', 'lessons']);
+    expect(wrong({ ...r2, R2_BUCKET_IDENTITY: undefined })).toEqual([
+      'R2_BUCKET_IDENTITY',
+    ]);
   });
 });

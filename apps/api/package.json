@@ -20,7 +20,6 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "npm run build:tools && node dist-tools/database/migrate.js",
     "admin:invite": "npm run build:tools && node dist-tools/admin/invite-first-admin.js",
-    "teacher:review": "npm run build:tools && node dist-tools/teachers/review-teacher.js",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:cov": "vitest run --coverage",

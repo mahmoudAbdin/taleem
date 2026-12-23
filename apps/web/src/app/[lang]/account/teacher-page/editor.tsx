@@ -3,9 +3,21 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { TeacherPhoto } from "@/components/teacher";
-import { Button, ButtonLink, Field, Form, Notice, Panel, Problem, Section, TextArea, TextLink } from "@/components/ui";
+import { clock } from "@/components/course";
+import { Button, ButtonLink, Field, Form, Notice, Panel, Problem, Section, Select, TextArea, TextLink } from "@/components/ui";
 import type { Dictionary } from "@/i18n";
-import { api, ApiError, errorText, type MyTeacherProfile, PHOTO_TYPES, sendPhoto, type Subject } from "@/lib/api";
+import {
+  api,
+  ApiError,
+  errorText,
+  ID_DOCUMENT_TYPES,
+  type MyTeacherProfile,
+  PHOTO_TYPES,
+  type SampleLesson,
+  sendIdDocument,
+  sendPhoto,
+  type Subject,
+} from "@/lib/api";
 import { isSignedOut, useLoad, useReady, useRequest } from "@/lib/hooks";
 import type { PageTexts } from "@/lib/page-props";
 
@@ -68,7 +80,7 @@ export function TeacherPageEditor({ lang, t }: PageTexts) {
         onChange={setChanged}
         onSaved={mine.set}
       />
-      {(status === "draft" || status === "rejected") && <Approval t={t} profile={profile} changed={changed} onSaved={mine.set} />}
+      {(status === "draft" || status === "rejected") && <Approval lang={lang} t={t} profile={profile} changed={changed} onSaved={mine.set} />}
       <ButtonLink look="quiet" href={`/${lang}/account/courses`}>
         {t.account.courses}
       </ButtonLink>
@@ -190,11 +202,13 @@ function Details({ lang, t, profile, subjects, onChange, onSaved }: PartProps & 
   );
 }
 
-function Approval({ t, profile, changed, onSaved }: PartProps & { changed: boolean }) {
+function Approval({ lang, t, profile, changed, onSaved }: PartProps & PageTexts & { changed: boolean }) {
   const { pending, error, run } = useRequest();
   const complete = profile.missing.length === 0;
   return (
     <Section title={t.teacherPage.approval}>
+      <IdDocument lang={lang} t={t} profile={profile} onSaved={onSaved} />
+      <Sample lang={lang} t={t} profile={profile} onSaved={onSaved} />
       {complete ? (
         <p>{changed ? t.teacherPage.saveFirst : t.teacherPage.ready}</p>
       ) : (
@@ -220,5 +234,116 @@ function Approval({ t, profile, changed, onSaved }: PartProps & { changed: boole
         {pending ? t.common.loading : t.teacherPage.submit}
       </Button>
     </Section>
+  );
+}
+
+/** The file goes to private storage. The teacher can replace it, never see it again. */
+function IdDocument({ lang, t, profile, onSaved }: PartProps & PageTexts) {
+  const ready = useReady();
+  const { pending, error, run } = useRequest();
+  const input = useRef<HTMLInputElement>(null);
+  const { idDocument } = profile;
+  const date = (iso: string) => new Intl.DateTimeFormat(lang === "ar" ? "ar-SD" : "en-GB", { dateStyle: "medium" }).format(new Date(iso));
+  return (
+    <div className="flex flex-col gap-2 border-s-4 border-surface-soft ps-4">
+      <h3 className="text-label font-bold">{t.teacherPage.idDocument}</h3>
+      <p className="text-small">{t.teacherPage.idDocumentText}</p>
+      {idDocument && <p className="text-small font-bold">{t.teacherPage.idDocumentSent.replace("{date}", date(idDocument.uploadedAt))}</p>}
+      <input
+        ref={input}
+        type="file"
+        accept={[...ID_DOCUMENT_TYPES, ".heic", ".heif"].join(",")}
+        className="hidden"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = ""; // the same file can be picked again after a failure
+          if (file) void run(async () => onSaved(await sendIdDocument(file)));
+        }}
+      />
+      <Button look="quiet" className="self-start" disabled={!ready || pending} onClick={() => input.current?.click()}>
+        {pending ? t.teacherPage.uploadingFile : idDocument ? t.teacherPage.replaceIdDocument : t.teacherPage.chooseIdDocument}
+      </Button>
+      <p className="text-small text-muted">{t.teacherPage.idDocumentHint}</p>
+      {error !== null && <Notice kind="error">{errorText(error, t.errors)}</Notice>}
+    </div>
+  );
+}
+
+const SAMPLES = `${PATH}/sample-lessons?limit=50`;
+
+/** One of the teacher's own ready lessons: the Taleem team plays it instead of a separate upload. */
+function Sample({ lang, t, profile, onSaved }: PartProps & PageTexts) {
+  const choices = useLoad<{ items: SampleLesson[]; nextCursor: string | null }>(SAMPLES);
+  const [more, setMore] = useState<{ items: SampleLesson[]; nextCursor: string | null } | null>(null);
+  const { pending, error, run } = useRequest();
+  const [picked, setPicked] = useState(profile.sampleLesson?.id ?? "");
+  const { sampleLesson } = profile;
+  const p = t.teacherPage;
+  let body;
+  if (choices.result.state === "loading") body = <p>{t.common.loading}</p>;
+  else if (choices.result.state === "error") body = <Problem error={choices.result.error} t={t} retry={choices.reload} />;
+  else {
+    const items = [...choices.result.data.items, ...(more?.items ?? [])];
+    const cursor = more ? more.nextCursor : choices.result.data.nextCursor;
+    // The saved sample may no longer be among the ready lessons: then the first one is shown, and chosen.
+    const current = items.some(({ id }) => id === picked) ? picked : (items[0]?.id ?? "");
+    const label = (lesson: SampleLesson) =>
+      `${lesson.title} · ${lesson.courseTitle}${lesson.durationSeconds ? ` · ${clock(lesson.durationSeconds)}` : ""}`;
+    body =
+      items.length === 0 ? (
+        <>
+          <p className="text-small">{p.sampleNone}</p>
+          <ButtonLink look="quiet" className="self-start" href={`/${lang}/account/courses`}>
+            {p.addLesson}
+          </ButtonLink>
+        </>
+      ) : (
+        <>
+          <Select
+            label={p.samplePick}
+            value={current}
+            onChange={(event) => setPicked(event.target.value)}
+            options={items.map((lesson) => [lesson.id, label(lesson)])}
+          />
+          <div className="flex flex-wrap gap-2">
+            <Button
+              look="quiet"
+              disabled={pending || current === sampleLesson?.id}
+              onClick={() =>
+                run(async () => onSaved(await api<MyTeacherProfile>("PUT", `${PATH}/sample-lesson`, { lessonId: current })))
+              }
+            >
+              {pending ? t.common.loading : p.sampleChoose}
+            </Button>
+            {cursor && (
+              <Button
+                look="quiet"
+                disabled={pending}
+                onClick={() =>
+                  run(async () => {
+                    const page = await api<{ items: SampleLesson[]; nextCursor: string | null }>("GET", `${SAMPLES}&cursor=${cursor}`);
+                    setMore({ items: [...(more?.items ?? []), ...page.items], nextCursor: page.nextCursor });
+                  })
+                }
+              >
+                {p.moreLessons}
+              </Button>
+            )}
+          </div>
+        </>
+      );
+  }
+  return (
+    <div className="flex flex-col gap-2 border-s-4 border-surface-soft ps-4">
+      <h3 className="text-label font-bold">{p.sampleLesson}</h3>
+      <p className="text-small">{p.sampleText}</p>
+      {sampleLesson && (
+        <p className="text-small font-bold">
+          {p.sampleChosen.replace("{title}", sampleLesson.title).replace("{course}", sampleLesson.courseTitle)}
+        </p>
+      )}
+      {body}
+      {error !== null && <Notice kind="error">{errorText(error, t.errors)}</Notice>}
+    </div>
   );
 }

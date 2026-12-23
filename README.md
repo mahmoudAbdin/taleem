@@ -86,6 +86,8 @@ Admins are invited, never self-registered. This prints the invitation link for t
 docker compose -f docker-compose.dev.yml exec api npm run admin:invite -- you@example.com en
 ```
 
+Admins approve teachers on `/en/admin/teachers` (or `/ar/...`), after opening the teacher's ID document and playing their sample lesson. Every decision and every opening of an ID is recorded ([ADR 0016](docs/decisions/0016-teacher-approval.md)).
+
 ## Documentation
 
 Everything is in [docs/](docs/README.md):

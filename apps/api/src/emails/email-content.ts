@@ -7,7 +7,10 @@ export type Email =
   | { kind: 'reset'; url: string }
   | { kind: 'password-changed' }
   | { kind: 'email-change'; newEmail: string }
-  | { kind: 'admin-invitation'; url: string };
+  | { kind: 'admin-invitation'; url: string }
+  | { kind: 'teacher-approved'; url: string }
+  // The reason is written by an admin. Never the ID document or anything from it.
+  | { kind: 'teacher-rejected'; reason: string; url: string };
 
 interface Text {
   subject: string;
@@ -70,6 +73,27 @@ const text: Record<Locale, (email: Email) => Text> = {
           button: { label: 'قبول الدعوة', url: email.url },
           footer: 'إذا لم تكن تتوقع هذه الدعوة، تجاهل الرسالة.',
         };
+      case 'teacher-approved':
+        return {
+          subject: 'تمت الموافقة على صفحتك في تعليم',
+          lines: [
+            'راجع فريق تعليم صفحتك ووافق عليها. يستطيع الطلاب الآن أن يجدوك ويروا دوراتك المنشورة.',
+          ],
+          button: { label: 'افتح صفحتي', url: email.url },
+          footer:
+            'دوراتك لم تتغير: ما كان منشورًا يظهر الآن، والمسودات تبقى لك وحدك.',
+        };
+      case 'teacher-rejected':
+        return {
+          subject: 'لم تتم الموافقة على صفحتك في تعليم بعد',
+          lines: [
+            'راجع فريق تعليم صفحتك ولم يوافق عليها هذه المرة. السبب:',
+            email.reason,
+            'عدّل صفحتك ثم أرسلها مرة أخرى.',
+          ],
+          button: { label: 'تعديل صفحتي', url: email.url },
+          footer: 'لا يرى الطلاب صفحتك حتى تتم الموافقة عليها.',
+        };
     }
   },
   en: (email) => {
@@ -123,6 +147,27 @@ const text: Record<Locale, (email: Email) => Text> = {
           ],
           button: { label: 'Accept the invitation', url: email.url },
           footer: "If you weren't expecting this, ignore it.",
+        };
+      case 'teacher-approved':
+        return {
+          subject: 'Your Taleem teacher page is approved',
+          lines: [
+            'The Taleem team reviewed your page and approved it. Students can now find you and see your published courses.',
+          ],
+          button: { label: 'Open my page', url: email.url },
+          footer:
+            'Your courses did not change: published ones appear now, and drafts stay yours alone.',
+        };
+      case 'teacher-rejected':
+        return {
+          subject: 'Your Taleem teacher page was not approved yet',
+          lines: [
+            'The Taleem team reviewed your page and did not approve it this time. The reason:',
+            email.reason,
+            'Change your page, then send it again.',
+          ],
+          button: { label: 'Edit my page', url: email.url },
+          footer: 'Students cannot see your page until it is approved.',
         };
     }
   },

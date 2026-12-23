@@ -7,10 +7,11 @@ import {
   Patch,
   Post,
   Put,
+  Query,
 } from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
 import { Can } from '@nestjs/authorization';
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiOperation, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { responseSchema } from '../common/openapi.js';
 import {
@@ -20,13 +21,19 @@ import {
 import type { User } from '../users/user.js';
 import { TeacherPolicy } from './teacher.policy.js';
 import {
+  idDocumentUploadSchema,
   myProfileSchema,
+  type Page,
+  pageSchema,
   profileChangesSchema,
   type ProfileChanges,
+  sampleChoiceSchema,
+  sampleLessonSchema,
+  uploadedKeySchema,
 } from './teacher.schemas.js';
 import { TeachersService } from './teachers.service.js';
 
-const photoKeySchema = z.object({ key: z.string().max(200) });
+const photoKeySchema = uploadedKeySchema;
 const profile = responseSchema(myProfileSchema);
 
 @ApiTags('My teacher profile')
@@ -67,7 +74,10 @@ export class MyTeacherProfileController {
     status: 400,
     description: '`profile_incomplete`, with `details.missing`',
   })
-  @ApiResponse({ status: 403, description: '`email_unverified`' })
+  @ApiResponse({
+    status: 403,
+    description: '`email_unverified`',
+  })
   @ApiResponse({ status: 409, description: '`already_submitted`' })
   submit(@CurrentUser() user: User) {
     return this.teachers.submit(user);
@@ -105,5 +115,94 @@ export class MyTeacherProfileController {
   @ApiResponse({ status: 200, schema: profile })
   removePhoto(@CurrentUser() user: User) {
     return this.teachers.removePhoto(user);
+  }
+
+  @Post('id-document/uploads')
+  @ApiOperation({
+    summary:
+      'Get a link to upload my ID document to (JPG, PNG, HEIC or PDF, 10 MB)',
+    description:
+      'Send the file to `url` with `method` and `headers` within 10 minutes, then call PUT id-document with `key`. Only before the page is sent. The file can be replaced, never downloaded.',
+  })
+  @ApiResponse({ status: 201, schema: responseSchema(photoUploadResponse) })
+  @ApiResponse({
+    status: 400,
+    description: '`invalid_id_document` or `id_document_too_large`',
+  })
+  @ApiResponse({ status: 403, description: '`email_unverified`' })
+  @ApiResponse({ status: 409, description: '`already_submitted`' })
+  startIdDocument(
+    @CurrentUser() user: User,
+    @Body({ schema: idDocumentUploadSchema })
+    body: z.infer<typeof idDocumentUploadSchema>,
+  ) {
+    return this.teachers.startIdDocument(user, body);
+  }
+
+  @Put('id-document')
+  @ApiOperation({
+    summary: 'Use an uploaded file as my ID document',
+    description:
+      'Its type is read from its bytes. A file that is not JPG, PNG, HEIC or PDF is deleted.',
+  })
+  @ApiResponse({ status: 200, schema: profile })
+  @ApiResponse({
+    status: 400,
+    description: '`invalid_id_document` or `id_document_too_large`',
+  })
+  @ApiResponse({ status: 409, description: '`already_submitted`' })
+  setIdDocument(
+    @CurrentUser() user: User,
+    @Body({ schema: uploadedKeySchema })
+    { key }: z.infer<typeof uploadedKeySchema>,
+  ) {
+    return this.teachers.setIdDocument(user, key);
+  }
+
+  @Get('sample-lessons')
+  @ApiOperation({
+    summary: 'My ready lessons, newest first, to choose a sample from',
+  })
+  @ApiQuery({
+    name: 'limit',
+    required: false,
+    schema: { type: 'integer', default: 20, maximum: 50 },
+  })
+  @ApiQuery({
+    name: 'cursor',
+    required: false,
+    description: '`nextCursor` of the page before',
+  })
+  @ApiResponse({
+    status: 200,
+    schema: responseSchema(
+      z.object({
+        items: z.array(sampleLessonSchema),
+        nextCursor: z.uuid().nullable(),
+      }),
+    ),
+  })
+  sampleChoices(
+    @CurrentUser() user: User,
+    @Query({ schema: pageSchema }) page: Page,
+  ) {
+    return this.teachers.sampleChoices(user, page);
+  }
+
+  @Put('sample-lesson')
+  @ApiOperation({
+    summary: 'Choose the lesson the Taleem team plays to review my page',
+    description:
+      'One of my own lessons that is ready. Only before the page is sent.',
+  })
+  @ApiResponse({ status: 200, schema: profile })
+  @ApiResponse({ status: 400, description: '`invalid_sample_lesson`' })
+  @ApiResponse({ status: 409, description: '`already_submitted`' })
+  setSampleLesson(
+    @CurrentUser() user: User,
+    @Body({ schema: sampleChoiceSchema })
+    { lessonId }: z.infer<typeof sampleChoiceSchema>,
+  ) {
+    return this.teachers.setSampleLesson(user, lessonId);
   }
 }

@@ -53,7 +53,10 @@ function AdminHome({ lang, t }: PageTexts) {
   const format = new Intl.DateTimeFormat(lang === "ar" ? "ar-SD" : "en-GB", { dateStyle: "medium", timeStyle: "short" });
   return (
     <>
-      <ButtonLink href={`/${lang}/admin/subjects`}>{t.adminSubjects.title}</ButtonLink>
+      <ButtonLink href={`/${lang}/admin/teachers`}>{t.adminTeachers.title}</ButtonLink>
+      <ButtonLink look="quiet" href={`/${lang}/admin/subjects`}>
+        {t.adminSubjects.title}
+      </ButtonLink>
       <Section title={t.admin.inviteTitle}>
         {sent && <Notice>{t.admin.invited}</Notice>}
         <Form

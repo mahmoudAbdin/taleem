@@ -3,8 +3,15 @@ import { eq } from 'drizzle-orm';
 import sharp from 'sharp';
 import request from 'supertest';
 import { users } from '../src/database/schema.js';
-import { TeachersService } from '../src/teachers/teachers.service.js';
 import { type Browser, startApp, type TestApp } from './support/app.js';
+import {
+  approve,
+  fakeIdDocument,
+  joinAdmin,
+  readyLesson,
+  sendIdDocument,
+  submitted,
+} from './support/people.js';
 
 const BIO =
   'أدرّس الفيزياء لطلاب الشهادة السودانية منذ سنوات، وأشرح كل فكرة بمثال من الحياة.';
@@ -45,23 +52,26 @@ async function join(
   return { browser, id, email };
 }
 
-const review = (
-  id: string,
-  decision: Parameters<TeachersService['review']>[1] = { approve: true },
-) => taleem.app.get(TeachersService, { strict: false }).review(id, decision);
+/** An admin's decision, through the admin API. */
+async function review(
+  profileId: string,
+  decision: { approve: true } | { approve: false; reason: string } = {
+    approve: true,
+  },
+) {
+  const admin = await joinAdmin(taleem);
+  const { status } = decision.approve
+    ? await admin.post(`/admin/teachers/${profileId}/approve`)
+    : await admin.post(`/admin/teachers/${profileId}/reject`, {
+        reason: decision.reason,
+      });
+  expect(status).toBe(200);
+}
 
 async function approvedTeacher(name: string, changes: object = {}) {
   const teacher = await join('teacher', name);
-  const saved = await teacher.browser.send('patch', '/me/teacher-profile', {
-    ...complete,
-    ...changes,
-  });
-  expect(saved.status).toBe(200);
-  expect(
-    (await teacher.browser.post('/me/teacher-profile/submit')).status,
-  ).toBe(200);
-  await review(teacher.id);
-  return { ...teacher, profileId: (saved.body as { id: string }).id };
+  const profileId = await approve(taleem, teacher, { ...complete, ...changes });
+  return { ...teacher, profileId };
 }
 
 const names = async (query: string) => {
@@ -92,26 +102,65 @@ describe('teacher profile', () => {
   it('goes from draft to approved, and is hidden from students until then', async () => {
     const { browser, id } = await join('teacher', 'أمل عثمان');
     const draft = await browser.get('/me/teacher-profile');
+    const all = [
+      'bio',
+      'yearsExperience',
+      'subjects',
+      'idDocument',
+      'sampleLesson',
+    ];
     expect(draft.body).toMatchObject({
       status: 'draft',
       name: 'أمل عثمان',
       photo: null,
-      missing: ['bio', 'yearsExperience', 'subjects'],
+      idDocument: null,
+      sampleLesson: null,
+      missing: all,
     });
-    const page = `/teachers/${(draft.body as { id: string }).id}`;
+    const profileId = (draft.body as { id: string }).id;
+    const page = `/teachers/${profileId}`;
 
     const early = await browser.post('/me/teacher-profile/submit');
     expect(early.status).toBe(400);
     expect(early.body).toMatchObject({
       errorCode: 'profile_incomplete',
-      details: { missing: ['bio', 'yearsExperience', 'subjects'] },
+      details: { missing: all },
     });
 
     const saved = await browser.send('patch', '/me/teacher-profile', complete);
     expect(saved.body).toMatchObject({
       ...complete,
-      missing: [],
+      missing: ['idDocument', 'sampleLesson'],
       subjects: [{ id: 'maths' }, { id: 'physics' }],
+    });
+    // CAP-2: without an ID document and a sample lesson, nothing is sent.
+    const noProof = await browser.post('/me/teacher-profile/submit');
+    expect([noProof.status, noProof.body]).toMatchObject([
+      400,
+      {
+        errorCode: 'profile_incomplete',
+        details: { missing: ['idDocument', 'sampleLesson'] },
+      },
+    ]);
+    expect((await browser.get('/me/teacher-profile')).body).toMatchObject({
+      status: 'draft',
+    });
+    expect(
+      (await sendIdDocument(taleem, browser, await fakeIdDocument())).body,
+    ).toMatchObject({
+      idDocument: { contentType: 'image/png' },
+      missing: ['sampleLesson'],
+    });
+    const lessonId = await readyLesson(taleem, browser);
+    expect(
+      (
+        await browser.send('put', '/me/teacher-profile/sample-lesson', {
+          lessonId,
+        })
+      ).body,
+    ).toMatchObject({
+      sampleLesson: { id: lessonId, title: 'درس العينة' },
+      missing: [],
     });
     expect((await taleem.browser().get(page)).status).toBe(404);
 
@@ -123,7 +172,7 @@ describe('teacher profile', () => {
     ).toMatchObject({ errorCode: 'already_submitted' });
     expect((await taleem.browser().get(page)).status).toBe(404);
 
-    await review(id);
+    await review(profileId);
     const open = await taleem.browser().get(page);
     expect(open.status).toBe(200);
     expect(open.body).toMatchObject({
@@ -136,10 +185,10 @@ describe('teacher profile', () => {
   });
 
   it('shows the reason after a rejection, and can be sent again', async () => {
-    const { browser, id } = await join('teacher', 'سارة');
-    await browser.send('patch', '/me/teacher-profile', complete);
-    await browser.post('/me/teacher-profile/submit');
-    await review(id, { approve: false, reason: 'أضف اسم المدرسة' });
+    const teacher = await join('teacher', 'سارة');
+    const { browser } = teacher;
+    const profileId = await submitted(taleem, teacher, complete);
+    await review(profileId, { approve: false, reason: 'أضف اسم المدرسة' });
     expect((await browser.get('/me/teacher-profile')).body).toMatchObject({
       status: 'rejected',
       rejectionReason: 'أضف اسم المدرسة',

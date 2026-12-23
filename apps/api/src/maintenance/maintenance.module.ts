@@ -8,6 +8,8 @@ import {
 import type { Job, Queue } from 'bullmq';
 import { CoursesModule } from '../courses/courses.module.js';
 import { LessonsService } from '../courses/lessons.service.js';
+import { TeachersModule } from '../teachers/teachers.module.js';
+import { TeachersService } from '../teachers/teachers.service.js';
 import { UsersRepository } from '../users/users.repository.js';
 
 const QUEUE = 'maintenance';
@@ -16,6 +18,7 @@ export const UNVERIFIED_DAYS = 30;
 const JOBS = {
   'delete-unverified-accounts': '0 2 * * *',
   'close-unfinished-lessons': '30 2 * * *',
+  'delete-id-documents': '0 3 * * *',
 };
 
 /** Runs each daily clean-up once, however many copies of the API there are. */
@@ -46,11 +49,17 @@ export class MaintenanceProcessor extends WorkerHost {
   constructor(
     private readonly users: UsersRepository,
     private readonly lessons: LessonsService,
+    private readonly teachers: TeachersService,
   ) {
     super();
   }
 
   async process({ name }: Pick<Job, 'name'>): Promise<void> {
+    if (name === 'delete-id-documents') {
+      const deleted = await this.teachers.deleteExpiredIdDocuments();
+      this.logger.log(`Deleted ${deleted} ID documents whose time was up`);
+      return;
+    }
     if (name === 'close-unfinished-lessons') {
       const closed = await this.lessons.closeUnfinished();
       this.logger.log(`Closed ${closed} lessons whose file never arrived`);
@@ -66,7 +75,11 @@ export class MaintenanceProcessor extends WorkerHost {
 }
 
 @Module({
-  imports: [BullModule.registerQueue({ name: QUEUE }), CoursesModule],
+  imports: [
+    BullModule.registerQueue({ name: QUEUE }),
+    CoursesModule,
+    TeachersModule,
+  ],
   providers: [MaintenanceSchedule, MaintenanceProcessor],
 })
 export class MaintenanceModule {}

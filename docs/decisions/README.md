@@ -19,3 +19,4 @@ One file per decision: the context, what we chose, the alternatives, and the con
 | [0013](0013-subjects-managed-by-admins.md) | Subjects are managed by admins; used ones are hidden, not deleted | Accepted |
 | [0014](0014-lesson-conversion.md) | How lessons are converted and played | Accepted |
 | [0015](0015-progress-and-play-counts.md) | Where students stopped, and how lessons start | Accepted |
+| [0016](0016-teacher-approval.md) | Teacher approval: ID documents, sample lessons and decisions | Accepted |

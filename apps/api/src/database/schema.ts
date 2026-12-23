@@ -2,6 +2,7 @@
 // then read the SQL in apps/api/drizzle before committing it.
 import { sql } from 'drizzle-orm';
 import {
+  type AnyPgColumn,
   bigint,
   boolean,
   check,
@@ -138,6 +139,20 @@ export const teacherProfiles = pgTable(
     reviewedAt: at('reviewed_at'),
     // Shown to the teacher after a rejection.
     rejectionReason: text('rejection_reason'),
+    // The admin who made the last decision. The admin_audit row keeps it if the account goes.
+    reviewedBy: uuid('reviewed_by').references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    // The ID document, in the private identity area. Deleted by a daily job (media design §6).
+    idDocumentKey: text('id_document_key'),
+    // Read from the file's bytes, not from its name.
+    idDocumentType: text('id_document_type'),
+    idDocumentUploadedAt: at('id_document_uploaded_at'),
+    // One of the teacher's own ready lessons, played by the admin who reviews the page.
+    sampleLessonId: uuid('sample_lesson_id').references(
+      (): AnyPgColumn => lessons.id,
+      { onDelete: 'set null' },
+    ),
     createdAt: at('created_at').notNull().defaultNow(),
     updatedAt: at('updated_at')
       .notNull()
@@ -146,6 +161,16 @@ export const teacherProfiles = pgTable(
   },
   (table) => [
     index('teacher_profiles_status_id_idx').on(table.status, table.id),
+    // The admin list of waiting teachers, oldest first.
+    index('teacher_profiles_status_submitted_at_idx').on(
+      table.status,
+      table.submittedAt,
+      table.id,
+    ),
+    // The daily deletion of ID documents.
+    index('teacher_profiles_id_document_idx')
+      .on(table.idDocumentUploadedAt)
+      .where(sql`${table.idDocumentKey} is not null`),
   ],
 );
 
