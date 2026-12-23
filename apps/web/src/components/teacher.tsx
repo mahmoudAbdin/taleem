@@ -1,13 +1,19 @@
 import type { Dictionary, Locale } from "@/i18n";
 import type { TeacherCard } from "@/lib/api";
 
-/** The photo, or the first letter of the name. `size` is its width on the page. */
-export function TeacherPhoto({ teacher, size, className = "" }: { teacher: Pick<TeacherCard, "name" | "photo">; size: 72 | 144; className?: string }) {
+const photoSizes = {
+  40: { box: "size-10", letter: "text-title" },
+  72: { box: "size-18", letter: "text-heading" },
+  144: { box: "size-36", letter: "text-[64px]" },
+};
+
+/** The photo, or the first letter of the name on gold (DESIGN.md §4 Small parts). `size` is its width on the page. */
+export function TeacherPhoto({ teacher, size, className = "" }: { teacher: Pick<TeacherCard, "name" | "photo">; size: keyof typeof photoSizes; className?: string }) {
   const { photo, name } = teacher;
-  const shape = `shrink-0 rounded-sm ${size === 72 ? "size-18" : "size-36"} ${className}`;
+  const shape = `shrink-0 rounded-sm ${photoSizes[size].box} ${className}`;
   if (!photo) {
     return (
-      <span aria-hidden="true" className={`flex items-center justify-center bg-accent font-bold text-ink ${size === 72 ? "text-heading" : "text-[64px]"} ${shape}`}>
+      <span aria-hidden="true" className={`flex items-center justify-center bg-accent leading-none font-bold text-ink ${photoSizes[size].letter} ${shape}`}>
         {[...name][0]}
       </span>
     );
@@ -16,12 +22,12 @@ export function TeacherPhoto({ teacher, size, className = "" }: { teacher: Pick<
     // The API already made small copies, so Next.js has nothing left to do.
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={photo.medium}
+      src={size === 144 ? photo.medium : photo.small}
       srcSet={`${photo.small} 96w, ${photo.medium} 256w, ${photo.large} 512w`}
       sizes={`${size}px`}
       width={size}
       height={size}
-      loading={size === 72 ? "lazy" : undefined}
+      loading={size === 144 ? undefined : "lazy"}
       alt=""
       className={`bg-surface-soft object-cover ${shape}`}
     />

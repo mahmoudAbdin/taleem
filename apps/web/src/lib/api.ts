@@ -31,10 +31,53 @@ export interface Teacher extends TeacherCard {
   bio: string;
 }
 
+export type TeacherStatus = "draft" | "pending" | "approved" | "rejected";
+
+/** A lesson the teacher chose for the Taleem team to play. */
+export interface SampleLesson {
+  id: string;
+  title: string;
+  courseTitle: string;
+  kind: "audio" | "video";
+  durationSeconds: number | null;
+}
+
+/** That an ID document is there. Its file never comes back to the browser of the teacher. */
+export interface IdDocument {
+  contentType: string;
+  uploadedAt: string;
+}
+
 export interface MyTeacherProfile extends Teacher {
-  status: "draft" | "pending" | "approved" | "rejected";
+  status: TeacherStatus;
   rejectionReason: string | null;
-  missing: ("bio" | "yearsExperience" | "subjects")[];
+  idDocument: IdDocument | null;
+  sampleLesson: SampleLesson | null;
+  missing: ("bio" | "yearsExperience" | "subjects" | "idDocument" | "sampleLesson")[];
+}
+
+/** A teacher page in the admins' list. */
+export interface ReviewCard {
+  id: string;
+  name: string;
+  email: string;
+  status: TeacherStatus;
+  subjects: Subject[];
+  submittedAt: string | null;
+}
+
+/** Everything an admin needs to decide. */
+export interface Review extends ReviewCard {
+  photo: TeacherCard["photo"];
+  bio: string;
+  school: string;
+  yearsExperience: number | null;
+  rejectionReason: string | null;
+  reviewedAt: string | null;
+  idDocument: IdDocument | null;
+  sampleLesson: SampleLesson | null;
+  /** The teacher's courses in every state, each with an admin page. */
+  courses: { id: string; title: string; status: MyCourseCard["status"] }[];
 }
 
 export interface Lesson {
@@ -92,6 +135,9 @@ export interface MyLesson extends Lesson {
   failure: "not_media" | "no_sound" | "too_long" | "conversion_failed" | "upload_expired" | null;
   fileName: string;
   fileSize: number;
+  /** Set while the Taleem team has removed it: students don't see it. */
+  removalReason: string | null;
+  removedAt: string | null;
 }
 
 export interface MyCourseCard {
@@ -109,6 +155,18 @@ export interface MyCourse extends Omit<MyCourseCard, "lessons"> {
   missing: ("description" | "lesson")[];
   deletable: boolean;
   teacherApproved: boolean;
+  removalReason: string | null;
+  removedAt: string | null;
+}
+
+/** A course as admins see it: any state, every lesson. `teacher.id` is the teacher page. */
+export interface AdminCourse extends Omit<MyCourseCard, "lessons"> {
+  description: string;
+  teacher: { id: string; name: string };
+  publishedAt: string | null;
+  removalReason: string | null;
+  removedAt: string | null;
+  lessons: MyLesson[];
 }
 
 /** One request that sends (a part of) a file. */
@@ -169,11 +227,26 @@ export async function sendPhoto<T>(path: string, file: File): Promise<T> {
   return api<T>("PUT", path, { key: link.key });
 }
 
+export const ID_DOCUMENT_TYPES = ["image/jpeg", "image/png", "image/heic", "image/heif", "application/pdf"];
+const MAX_ID_DOCUMENT_BYTES = 10 * 1024 * 1024;
+
+/** Uploads the teacher's ID document. The API checks it again, from the file's bytes. */
+export async function sendIdDocument(file: File): Promise<MyTeacherProfile> {
+  // Some phones give HEIC photos no type.
+  const type = file.type || (/\.hei[cf]$/i.test(file.name) ? "image/heic" : "");
+  if (!ID_DOCUMENT_TYPES.includes(type)) throw new ApiError(400, "invalid_id_document");
+  if (file.size > MAX_ID_DOCUMENT_BYTES) throw new ApiError(400, "id_document_too_large");
+  const path = "/me/teacher-profile/id-document";
+  const link = await api<SendLink & { key: string }>("POST", `${path}/uploads`, { contentType: type, size: file.size });
+  await sendFile(link, file);
+  return api<MyTeacherProfile>("PUT", path, { key: link.key });
+}
+
 /** Sends a file to the link the API gave for it (our own server in development, Cloudflare R2 in production). */
 async function sendFile(link: SendLink, file: File): Promise<void> {
   let response: Response;
   try {
-    // Photos on slow connections: 5 minutes.
+    // Photos and ID documents on slow connections: 5 minutes.
     response = await fetch(link.url, { method: link.method, headers: link.headers, body: file, signal: AbortSignal.timeout(300_000) });
   } catch {
     throw new ApiError(0, "network");

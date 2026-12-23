@@ -43,6 +43,8 @@ const settings = z.object({
   R2_BUCKET_ORIGINALS: z.string().min(1).optional(),
   R2_BUCKET_IMAGES: z.string().min(1).optional(),
   R2_BUCKET_LESSONS: z.string().min(1).optional(),
+  /** Teachers' ID documents. Private, and never given to the media worker. */
+  R2_BUCKET_IDENTITY: z.string().min(1).optional(),
   /** Signs lesson links. The delivery Worker has the same key. */
   MEDIA_TOKEN_KEY: secret,
   /** Where lessons are played from: the delivery Worker, or this API with local files. */
@@ -63,6 +65,7 @@ const needed = {
     'R2_BUCKET_ORIGINALS',
     'R2_BUCKET_IMAGES',
     'R2_BUCKET_LESSONS',
+    'R2_BUCKET_IDENTITY',
     'MEDIA_BASE_URL',
     'IMAGES_BASE_URL',
   ],

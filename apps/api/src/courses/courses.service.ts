@@ -33,11 +33,15 @@ import {
   CoursesRepository,
   type LessonRow,
 } from './courses.repository.js';
+import { studentLesson } from './lesson-filter.js';
 
 const EDITABLE = ['draft', 'published', 'unpublished'] as const;
 
 export const courseRemoved = () =>
   apiError(409, 'course_removed', 'Taleem removed this course');
+
+export const lessonRemoved = () =>
+  apiError(409, 'lesson_removed', 'Taleem removed this lesson');
 
 export const courseIncomplete = (missing: string[]) =>
   apiError(400, 'course_incomplete', 'Fill in the missing parts first', {
@@ -54,6 +58,8 @@ export const toMyLesson = (row: LessonRow): MyLesson => ({
   failure: row.failure,
   fileName: row.fileName,
   fileSize: row.fileSize,
+  removalReason: row.removalReason,
+  removedAt: row.removedAt?.toISOString() ?? null,
 });
 
 @Injectable()
@@ -80,19 +86,19 @@ export class CoursesService {
   async get(id: string): Promise<Course> {
     const found = await this.courses.findVisible(id);
     if (!found) throw new NotFoundException();
-    const lessons = await this.courses.lessonsOf(id);
+    const lessons = await this.courses.lessonsOf(id, studentLesson);
     return {
       ...this.card(found),
       description: found.course.description,
-      lessons: lessons
-        .filter(({ state }) => state === 'ready')
-        .map(({ id: lessonId, title, kind, free, durationSeconds }) => ({
+      lessons: lessons.map(
+        ({ id: lessonId, title, kind, free, durationSeconds }) => ({
           id: lessonId,
           title,
           kind,
           free,
           durationSeconds,
-        })),
+        }),
+      ),
     };
   }
 
@@ -108,10 +114,12 @@ export class CoursesService {
 
   async getMine(user: User, id: string): Promise<MyCourse> {
     const found = await this.owned(user, id);
-    const { description, publishedAt } = found.course;
+    const { description, publishedAt, removalReason, removedAt } = found.course;
     return {
       ...this.myCard(found),
       description,
+      removalReason,
+      removedAt: removedAt?.toISOString() ?? null,
       lessons: (await this.courses.lessonsOf(id)).map(toMyLesson),
       missing: missing(description, found.counts.ready),
       deletable: publishedAt === null,
@@ -177,13 +185,15 @@ export class CoursesService {
   }
 
   async unpublish(user: User, id: string): Promise<MyCourse> {
-    await this.owned(user, id);
+    const { course } = await this.owned(user, id);
+    if (course.status === 'removed') throw courseRemoved();
     await this.courses.update(id, { status: 'unpublished' }, ['published']);
     return this.getMine(user, id);
   }
 
   async delete(user: User, id: string): Promise<void> {
     const { course } = await this.owned(user, id);
+    if (course.status === 'removed') throw courseRemoved();
     const lessons = await this.courses.lessonsOf(id);
     if (!(await this.courses.delete(id)))
       throw apiError(
@@ -201,7 +211,8 @@ export class CoursesService {
     upload: z.infer<typeof photoUploadSchema>,
   ) {
     assertVerified(user);
-    await this.owned(user, id);
+    const { course } = await this.owned(user, id);
+    if (course.status === 'removed') throw courseRemoved();
     await this.limits.take({
       key: `photo-hour:${user.id}`,
       max: 20,
@@ -214,7 +225,11 @@ export class CoursesService {
     const { course } = await this.owned(user, id);
     if (course.status === 'removed') throw courseRemoved();
     const coverId = key && (await this.photos.publish(user.id, key, 'covers'));
-    await this.courses.update(id, { coverId }, [...EDITABLE]);
+    if (!(await this.courses.update(id, { coverId }, [...EDITABLE]))) {
+      // Removed in the meantime: the new picture is not used, and the old one stays.
+      await this.photos.remove(coverId, 'covers');
+      throw courseRemoved();
+    }
     await this.photos.remove(course.coverId, 'covers');
     return this.getMine(user, id);
   }

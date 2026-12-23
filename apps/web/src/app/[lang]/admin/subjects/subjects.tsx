@@ -1,9 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Icon, subjectIcon } from "@/components/icons";
-import { Button, Field, Form, IconButton, Notice, Panel, Problem, Section, TextLink } from "@/components/ui";
+import { SortableList } from "@/components/sortable";
+import { Badge, Button, Card, ConfirmModal, EmptyState, Field, Form, Modal, ModalFoot, Notice, PageHead, Problem, SkeletonRows, toast } from "@/components/ui";
 import type { Dictionary } from "@/i18n";
 import { api, ApiError, errorText, type Subject } from "@/lib/api";
 import { useLoad, useRequest } from "@/lib/hooks";
@@ -20,7 +21,11 @@ interface ManagedSubject extends Subject {
 export function AdminSubjects({ lang, t }: PageTexts) {
   const router = useRouter();
   const { result, reload, set } = useLoad<{ items: ManagedSubject[] }>(PATH);
-  const { pending, error, run } = useRequest();
+  const ordering = useRequest();
+  const removing = useRequest();
+  const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<ManagedSubject | null>(null);
   // The admin page shows the right step: sign in, second step, or away.
   const refused = result.state === "error" && result.error instanceof ApiError && [401, 403].includes(result.error.status);
   useEffect(() => {
@@ -28,123 +33,207 @@ export function AdminSubjects({ lang, t }: PageTexts) {
   }, [refused, router, lang]);
 
   const s = t.adminSubjects;
-  if (result.state === "loading" || refused) return <Panel title={s.title}>{t.common.loading}</Panel>;
-  if (result.state === "error") {
+  const add = (
+    <Button icon="plus" onClick={() => setAdding(true)}>
+      {s.add}
+    </Button>
+  );
+  const head = (
+    <PageHead title={s.title} text={s.text}>
+      {result.state === "ready" && add}
+    </PageHead>
+  );
+  if (result.state === "loading" || refused)
     return (
-      <Panel title={s.title}>
-        <Problem error={result.error} t={t} retry={reload} />
-      </Panel>
+      <div className="flex flex-col gap-6">
+        {head}
+        <Card>
+          <SkeletonRows rows={5} label={t.common.loading} />
+        </Card>
+      </div>
     );
-  }
+  if (result.state === "error")
+    return (
+      <div className="flex flex-col gap-6">
+        {head}
+        <Problem error={result.error} t={t} retry={reload} />
+      </div>
+    );
+
   const { items } = result.data;
-  // Also after a failure: somebody else may have changed the list.
-  const change = (action: () => Promise<void>) => run(() => action().finally(reload));
-  const move = (index: number, by: 1 | -1) => {
-    const next = [...items];
-    [next[index], next[index + by]] = [next[index + by], next[index]];
+  const subject = items.find(({ id }) => id === editing);
+  // Saved at once; a failure puts the old order back (DESIGN.md §5 Reorder).
+  const reorder = (next: ManagedSubject[]) => {
+    const before = items;
     set({ items: next });
-    void change(() => api("PUT", `${PATH}/order`, { ids: next.map(({ id }) => id) }));
+    void ordering.run(async () => {
+      try {
+        await api("PUT", `${PATH}/order`, { ids: next.map(({ id }) => id) });
+      } catch (problem) {
+        set({ items: before });
+        // Somebody else may have changed the list.
+        reload();
+        throw problem;
+      }
+    });
   };
   return (
-    <Panel title={s.title}>
-      <p>{s.text}</p>
-      {error !== null && <Notice kind="error">{errorText(error, t.errors)}</Notice>}
-      {items.length === 0 ? (
-        <p>{s.none}</p>
-      ) : (
-        <ul className="flex flex-col gap-2">
-          {items.map((subject, index) => (
-            <li key={subject.id} className="rounded-md bg-surface p-4">
-              <div className="flex items-center gap-3">
-                <Icon name={subjectIcon(subject.id)} className="text-primary" />
-                <div className="min-w-0 flex-1">
-                  <p className="font-bold break-words">
-                    {subject.name[lang]}
-                    {subject.hidden && <span className="ms-2 rounded-sm bg-surface-soft px-2 py-1 text-small">{s.hidden}</span>}
-                  </p>
-                  <p className="text-small break-words text-muted">
-                    <bdi>{subject.name[lang === "ar" ? "en" : "ar"]}</bdi> · {s.teachers.replace("{n}", String(subject.teachers))} · {s.courses.replace("{n}", String(subject.courses))}
-                  </p>
-                </div>
-                <IconButton label={s.up.replace("{name}", subject.name[lang])} icon="up" disabled={pending || index === 0} onClick={() => move(index, -1)} />
-                <IconButton
-                  label={s.down.replace("{name}", subject.name[lang])}
-                  icon="down"
-                  disabled={pending || index === items.length - 1}
-                  onClick={() => move(index, 1)}
-                />
-              </div>
-              <details className="-mb-2 open:mb-0">
-                <summary className="flex min-h-12 cursor-pointer items-center font-bold text-primary underline underline-offset-4">{s.edit}</summary>
-                <div className="flex flex-col gap-4 pt-2">
-                  {/* A new key fills the fields again after a change. */}
-                  <Names
-                    key={subject.name.ar + subject.name.en}
-                    t={t}
-                    subject={subject}
-                    submit={t.common.save}
-                    onSave={async (name) => {
-                      await api("PATCH", `${PATH}/${subject.id}`, { name });
-                      reload();
-                    }}
-                  />
-                  <div className="flex flex-wrap gap-2">
-                    <Button
-                      look="quiet"
-                      disabled={pending}
-                      onClick={() => change(() => api("PATCH", `${PATH}/${subject.id}`, { hidden: !subject.hidden }))}
+    <div className="flex flex-col gap-6">
+      {head}
+      {ordering.error !== null && <Notice kind="error">{errorText(ordering.error, t.errors)}</Notice>}
+      <Card>
+        {items.length === 0 ? (
+          <EmptyState icon="book" title={s.none}>
+            {add}
+          </EmptyState>
+        ) : (
+          <>
+            <div className="-mx-4 -mt-4 sm:-mx-5 sm:-mt-5">
+              <SortableList
+                items={items}
+                onReorder={reorder}
+                disabled={ordering.pending}
+                handleLabel={(one) => t.sort.move.replace("{name}", one.name[lang])}
+                hint={t.sort.hint}
+                moved={(one, position, total) => t.sort.moved.replace("{name}", one.name[lang]).replace("{n}", String(position)).replace("{all}", String(total))}
+              >
+                {(one, _index, handle) => (
+                  <div className="flex min-h-16 items-center gap-1 border-b border-line ps-2 sm:ps-3">
+                    {handle}
+                    <button
+                      type="button"
+                      onClick={() => setEditing(one.id)}
+                      className="flex min-h-16 min-w-0 flex-1 items-center gap-3 py-3 pe-4 text-start transition-colors hover:bg-background sm:pe-5"
                     >
-                      {subject.hidden ? s.show : s.hide}
-                    </Button>
-                    {subject.teachers + subject.courses === 0 && (
-                      <Button
-                        look="quiet"
-                        disabled={pending}
-                        onClick={() => {
-                          if (window.confirm(s.confirmDelete.replace("{name}", subject.name[lang]))) void change(() => api("DELETE", `${PATH}/${subject.id}`));
-                        }}
-                      >
-                        {s.delete}
-                      </Button>
-                    )}
+                      <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-md bg-surface-soft text-primary">
+                        <Icon name={subjectIcon(one.id)} size={20} />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-bold break-words">
+                          <bdi lang="ar">{one.name.ar}</bdi>
+                          <span className="font-normal text-muted"> · </span>
+                          <bdi lang="en">{one.name.en}</bdi>
+                        </span>
+                        <span className="block text-small text-muted">
+                          {s.teachers.replace("{n}", String(one.teachers))} · {s.courses.replace("{n}", String(one.courses))}
+                        </span>
+                      </span>
+                      {one.hidden && (
+                        <Badge tone="neutral">
+                          <Icon name="hidden" size={16} />
+                          {s.hidden}
+                        </Badge>
+                      )}
+                      <Icon name="forward" size={20} className="text-muted rtl:-scale-x-100" />
+                    </button>
                   </div>
-                </div>
-              </details>
-            </li>
-          ))}
-        </ul>
-      )}
-      <p className="text-small text-muted">{s.hideHint}</p>
-      <Section title={s.add}>
+                )}
+              </SortableList>
+            </div>
+            <p className="text-small text-muted">{s.hideHint}</p>
+          </>
+        )}
+      </Card>
+      <Modal open={adding} onClose={() => setAdding(false)} title={s.add} closeLabel={t.common.close}>
         <Names
           t={t}
           submit={s.add}
           onSave={async (name) => {
             await api("POST", PATH, { name });
+            setAdding(false);
+            toast(s.added);
             reload();
           }}
         />
-      </Section>
-      <TextLink href={`/${lang}/admin`}>{t.admin.title}</TextLink>
-    </Panel>
+      </Modal>
+      <Modal open={subject !== undefined} onClose={() => setEditing(null)} title={subject ? <bdi>{subject.name[lang]}</bdi> : ""} closeLabel={t.common.close}>
+        {subject && (
+          <Edit
+            t={t}
+            subject={subject}
+            onDone={(message) => {
+              setEditing(null);
+              toast(message);
+              reload();
+            }}
+            onDelete={() => {
+              setEditing(null);
+              setDeleting(subject);
+            }}
+          />
+        )}
+      </Modal>
+      <ConfirmModal
+        open={deleting !== null}
+        onClose={() => setDeleting(null)}
+        title={s.deleteTitle.replace("{name}", deleting?.name[lang] ?? "")}
+        text={s.deleteText}
+        confirm={s.deleteSubject}
+        pending={removing.pending}
+        error={removing.error}
+        t={t}
+        onConfirm={() =>
+          deleting &&
+          removing.run(async () => {
+            await api("DELETE", `${PATH}/${deleting.id}`);
+            setDeleting(null);
+            toast(s.deleted);
+            reload();
+          })
+        }
+      />
+    </div>
+  );
+}
+
+/** A subject's names, and hiding or deleting it. */
+function Edit({ t, subject, onDone, onDelete }: { t: Dictionary; subject: ManagedSubject; onDone: (message: string) => void; onDelete: () => void }) {
+  const { pending, error, run } = useRequest();
+  const s = t.adminSubjects;
+  return (
+    <>
+      <Names
+        t={t}
+        subject={subject}
+        submit={t.common.save}
+        onSave={async (name) => {
+          await api("PATCH", `${PATH}/${subject.id}`, { name });
+          onDone(t.common.saved);
+        }}
+      />
+      {error !== null && <Notice kind="error">{errorText(error, t.errors)}</Notice>}
+      <ModalFoot
+        start={
+          // Only a subject no teacher or course has can be deleted.
+          subject.teachers + subject.courses === 0 && (
+            <Button look="dangerGhost" icon="trash" onClick={onDelete}>
+              {s.delete}
+            </Button>
+          )
+        }
+      >
+        <Button
+          look="secondary"
+          icon={subject.hidden ? "shown" : "hidden"}
+          disabled={pending}
+          onClick={() =>
+            run(async () => {
+              await api("PATCH", `${PATH}/${subject.id}`, { hidden: !subject.hidden });
+              onDone(subject.hidden ? s.shownDone : s.hiddenDone);
+            })
+          }
+        >
+          {pending ? t.common.loading : subject.hidden ? s.show : s.hide}
+        </Button>
+      </ModalFoot>
+    </>
   );
 }
 
 function Names({ t, subject, submit, onSave }: { t: Dictionary; subject?: Subject; submit: string; onSave: (name: Subject["name"]) => Promise<void> }) {
   const { pending, error, run } = useRequest();
   return (
-    <Form
-      t={t}
-      submit={submit}
-      pending={pending}
-      error={error}
-      onSubmit={({ ar, en }, form) =>
-        run(async () => {
-          await onSave({ ar, en });
-          if (!subject) form.reset();
-        })
-      }
-    >
+    <Form t={t} submit={submit} pending={pending} error={error} onSubmit={({ ar, en }) => run(() => onSave({ ar, en }))}>
       <Field t={t} name="ar" lang="ar" dir="rtl" label={t.adminSubjects.nameAr} defaultValue={subject?.name.ar} minLength={2} maxLength={60} />
       <Field t={t} name="en" lang="en" dir="ltr" label={t.adminSubjects.nameEn} defaultValue={subject?.name.en} minLength={2} maxLength={60} />
     </Form>

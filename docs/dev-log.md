@@ -4,6 +4,288 @@ Every step taken on Taleem, newest first. Each entry says **what** was done, **w
 
 ---
 
+## 2026-12-23 — Step 35: Design guide checked on every screen
+
+**Why:** the founder asked to make sure design guide v2 is applied to the whole system.
+
+**How it was checked**
+- **Code search** for old patterns: browser `confirm` pop-ups, up/down buttons, colours or shadows written by hand, a `<main>` inside the app shell, and old button names. Two old button names were still used: `quiet` in the player and `quietOnDark` on the start page.
+- **Every screen opened in the browser pane**, signed in as each role:
+  - **Admin** (two-step code made from the local test key): home, teachers, a teacher review, an admin course, subjects; also subjects at 375px.
+  - **Student:** home, My learning, playing a free lesson in the public course popup, then the "continue learning" card.
+  - **Teacher:** My teacher page.
+  - **Signed in or out:** the start page, sign-up, log-in, verify email, the public course and teacher pages, and an unknown address.
+
+**What was fixed**
+- **Not found:** an unknown address such as `/ar/nothing-here` showed Next.js's black default 404. A catch-all route (`app/[lang]/[...missing]/page.tsx`) now sends such addresses to Taleem's own screen, under the top bar. The dev server prints an "instant" notice for it, which is expected for a page whose job is to say "not found".
+- **Side menu:** on an admin course screen it marked "Home". A menu item can now also cover related pages, so Teachers stays marked there.
+- **Top bar:** it showed "My account" on admin pages but not on account pages. It is now left out across the whole app shell.
+- **Tab titles:** the Teachers list and the teacher review said "Teachers waiting for approval"; they now say "Teachers".
+- **Button names:** the old `quiet` and `quietOnDark` names were replaced and removed from `ui.tsx`.
+- **[DESIGN.md](branding/DESIGN.md):** now records the top bar inside the shell, which menu item stays marked, and the not-found screen.
+
+**Commands**
+
+```powershell
+docker compose -f docker-compose.dev.yml restart web
+```
+
+```powershell
+docker compose -f docker-compose.dev.yml exec web npx tsc --noEmit
+```
+
+```powershell
+docker compose -f docker-compose.dev.yml exec web npm run lint
+```
+
+**Result:** type check and lint clean, every screen matches the guide, and no page scrolls sideways at 375px. In the dev database the local test student's email was marked verified, because its first email code had expired.
+
+---
+
+## 2026-12-23 — Step 34: Design system v2 and every screen rebuilt to it
+
+**Why:** the founder found the old design guide hard to follow and the screens hard to use. On the course screen the details sat on the page, "Add lesson" was unclear, each lesson had separate play and edit buttons, and lessons were reordered with up and down buttons. They asked for one new way of designing, applied to every screen.
+
+**What changed**
+- **[DESIGN.md](branding/DESIGN.md) v2**, rewritten as a guide you can look things up in: principles; foundations (new tokens: `line`, `error-soft`, radius 6/10/16, `shadow-raised` for floating things only); layout (the two kinds of screens, the top bar, the new **app shell**, page head, cards and columns); components; a **patterns table** (create = head button → modal, view = click the row → modal, edit inside that modal, delete = confirm modal, reorder = drag handle, success = toast, plus empty states and skeletons); screen by screen; words; a checklist before a screen is done. Recorded in [ADR 0019](decisions/0019-design-system-v2.md).
+- **Shared parts** (`apps/web/src/components`):
+  - `ui.tsx`: more button looks, `PageHead`, `Modal` sizes sm/md/lg (a nested dialog's close no longer closes its parent), `ModalFoot`, `ConfirmModal` (with a `primary` look for approve and restore), `Card`, `Badge`, `Notice`, `EmptyState`, `Skeleton`, `SettingRow`, `ProgressBar`, `FilePicker` (drop zone), `toast()` with `Toaster`. `useView` now uses `useSyncExternalStore`.
+  - New `sortable.tsx`: `SortableList`, with a drag handle at the start of each row, pointer drag, arrow keys on the handle, and the new place read aloud.
+  - New `shell.tsx`: `AppShell`, wrapped around `/account/*` and `/admin/*` by two new layouts. On desktop it is a side menu with the person's role; on phones it is a row of tabs. Signed-out visitors are sent to log in.
+  - `icons.tsx`: 10 more drawings.
+- **Teacher course screen:** the course details are in a modal (the "Details" button and "Edit details" on the summary card). "+ Add lesson" opens a modal with a file drop zone, and its title is filled from the file name. Lessons are rows with a drag handle and no buttons; clicking a row opens the lesson in a modal where it plays at once, with "Edit" and "Delete lesson" (asks first). A publish checklist sits on the side.
+- **My courses, account home, new Settings page** (`/account/settings`: profile, sign-in and security with modals, log out), **My teacher page, My learning**, a **student home** with continue-learning cards, and admins sent from `/account` to `/admin`.
+- **Admin:** home, the teachers list and review (approve and reject in modals), the course screen (lessons open in a modal; remove and restore with a reason), subjects (add and edit in modals, reorder by dragging), the join page.
+- **Public and entry pages:** course and teacher cards, search with subject chips, the public course page with the player in a modal, teacher pages, not found, the top bar (shows where you are), and log-in, sign-up and the other entry screens on a split layout.
+- No `window.confirm` is left; every success shows a toast. No API changes.
+
+**How it was done:** I wrote the guide, the shared parts and the shell, then four helper agents rebuilt the screens in parallel (course screens, account, admin, public and entry). I then reviewed their reports and fixed the shared problems they found.
+
+**Commands**
+
+```powershell
+docker compose -f docker-compose.dev.yml exec web npx tsc --noEmit
+```
+
+```powershell
+docker compose -f docker-compose.dev.yml exec web npm run lint
+```
+
+```powershell
+docker compose -f docker-compose.dev.yml restart web
+```
+
+**How it was checked:** type check and lint both clean. Every main page answers 200. In the browser pane, signed in as the local test teacher, at 1440px:
+- My courses and the shell menu.
+- A course screen: the Details modal; "Add lesson" with two test audio files made with FFmpeg (uploaded, converted, toast shown, checklist ticked).
+- Dragging lesson 2 above lesson 1, which stayed in that order after a reload.
+- Clicking a lesson: it plays in the modal, Edit shows the form and Back, Delete asks first, and Escape closes only the confirmation.
+- Account home with its steps, and Settings.
+
+At 375px the course screen, the start page and the course search have no sideways scrolling. The English (left-to-right) course screen and log-in page were also checked.
+
+**Problems found and fixed**
+- The new Settings page answered 404: the dev server had not noticed the new folder, so the web container was restarted.
+- `useView` set state inside an effect (lint), so it now uses `useSyncExternalStore`.
+- The drag list read a ref while drawing and used `aria-description` (lint), so the drag start is now kept in state and the hint is linked with `aria-describedby`.
+- Closing a confirmation inside a modal also closed the modal, so Modal now acts only on its own close event.
+- `usePathname` in the shell warned that it was outside Suspense, so the layouts now wrap the shell in `Suspense`.
+- The My learning tab title read "My courses"; it now uses the menu name.
+- To upload lessons, the local test teacher's email was marked verified in the dev database.
+
+**Not checked:** the admin screens in the browser, because they need the admin's two-step code. They pass the type check and lint.
+
+**Left for later:**
+- A `dangerSecondary` button look.
+- `useRequest.reset()`.
+- `FilePicker` `busy`.
+- Moving `pageWidth` out of the client file. Three server pages keep a copy of its classes.
+
+---
+
+## 2026-12-23 — Step 33: Top bar knows who is signed in; simpler account settings; teacher page in a modal
+
+**Why:** the founder, signed in, clicked the logo and the start page offered "Log in". They also asked to drop the email language choice, to open "Edit my page" as a modal, and to move signed-in devices out of the way.
+
+**What changed**
+- **Top bar** (`components/header.tsx`): it asks `GET /me` in the browser and shows "My account" to signed-in people and "Log in" to others, on every page. Before, the start page always said "Log in" and other pages always said "My account". The link is hidden (not removed) until the answer, so nothing jumps.
+- **Profile:** only the name (and the students' visit switch). Saving sends the page's language as `locale`, so emails follow the language the person uses Taleem in. (The admin page's own language choice is unchanged.)
+- **Sign-in and security:** a third line, "Signed-in devices", with "Manage", which opens the device list in a modal. The separate devices block is gone.
+- **Edit my page:** on My account, "Edit my page" (top, the "page is live" block, and the "Do it now" of steps done on the teacher page) opens the editor in a new wide modal (`Modal wide`, 840px on the light background). `TeacherPageParts` is shared by the modal and the `/account/teacher-page` page. Closing the modal reloads the teacher's profile, so the steps and the state on top follow what was saved.
+- [DESIGN.md](branding/DESIGN.md) and [ADR 0018](decisions/0018-modals-for-short-tasks.md) record these; texts `account.manage|devicesText` in Arabic and English.
+
+**Commands**
+
+```powershell
+docker compose -f docker-compose.dev.yml exec web npx tsc --noEmit
+```
+
+```powershell
+docker compose -f docker-compose.dev.yml exec web npm run lint
+```
+
+**How it was checked:** type check clean; lint found an unused import, removed, then clean. In the browser pane, signed in as the local test teacher: the start page's top bar shows "حسابي"; My account has no language choice; "تعديل صفحتي" opens the editor in the wide modal and Escape closes it; "إدارة" opens the device list in a modal. The signed-out case was not opened in the browser.
+
+---
+
+## 2026-12-23 — Step 32: Modals, and a clearer "My courses"
+
+**Why:** the founder found the pages hard to follow and navigate: every task opened a new page or a form inside the page. They asked for modals for small tasks and a courses screen with a grid or list and "New course" as a button at the top that opens a popup.
+
+**What changed**
+- **`Modal`** (`apps/web/src/components/ui.tsx`): the browser's own `<dialog>`, centred and at most 560px on wide screens, a sheet from the bottom on phones; closes with its button, Escape or a press outside; a short CSS rise (off with reduce motion) and a still page behind it (`globals.css`). Choice recorded in [ADR 0018](decisions/0018-modals-for-short-tasks.md).
+- **`PageHead`**: the title with a short line under it and the page's main action at the reading end.
+- **My courses** (`account/courses/my-courses.tsx`): a trail back to My account, the title with "Courses: 2", and "+ New course" at the top, which opens a modal (title and subject) and then goes to the new course. The courses show as a **grid of cards** (picture with its state label on it) or a **list of rows**, with a switch the browser remembers, and state filters ("All", "Published", "Draft"…) when there are two states or more. With no courses: a centred block with "Start your first course" and the button.
+- **My account:** the "New course" buttons open the same modal; the course cards are the shared `CourseTile`; email and password are one "Sign-in and security" block with each value and a "Change" button that opens its modal (instead of two fold-out blocks).
+- New icons `plus`, `close`, `grid`, `list`, `forward`; new texts in Arabic and English (`common.close`, `myCourses.*`, `account.security|password|change`).
+- [DESIGN.md](branding/DESIGN.md): rules for "easy to follow", the page title row, modals, lists of the person's own things, state labels, security settings, and the modal's movement.
+
+**Commands**
+
+```powershell
+docker compose -f docker-compose.dev.yml exec web npx tsc --noEmit
+```
+
+```powershell
+docker compose -f docker-compose.dev.yml exec web npm run lint
+```
+
+**How it was checked:** type check and lint clean. In the browser pane as the local test teacher `new.teacher@taleem.test`: the empty state at 1440px; "New course" opens the modal, Escape closes it and returns focus to the button, Enter reopens it, and creating "النحو للصف الثالث" opened its course page; with two courses the grid and the list both show, and the list choice was still there after reloading at 375px (no sideways scrolling, `scrollWidth` 375); the modal is a bottom sheet at 375px; on My account the password modal opens and closes with Escape.
+
+**Problems found and fixed:** the modal inside the centred empty block inherited centred text (fixed with `text-start` on the modal); the soft green "draft" label disappeared on the soft green picture (labels on pictures turn white); "2 دورة" was wrong Arabic, so the count reads "عدد الدورات: 2" like the lesson count.
+
+---
+
+## 2026-12-23 — Step 31: Full-width pages and a teacher home on "My account"
+
+**Why:** the founder found the teacher's account page poor and too narrow (a 480px column in the middle of a wide screen), and asked for every page to use the full screen and fit small screens.
+
+**What changed**
+- **Design rules** ([DESIGN.md](branding/DESIGN.md)): every page fills the width up to 1160px with 20px margins on phones and 24px from 1024px; no narrow columns on wide screens; phone first, columns become one column on phones; forms at most 640px and text about 65 characters a line inside wide pages. The old "account and admin pages: one column at most 480px" rule is replaced, and the new "My account", "teacher's way to students" and "courses on the teacher's home" patterns are written down.
+- **`Panel`** (`apps/web/src/components/ui.tsx`), used by every account and admin page, now uses the shared `pageWidth` (1160px) instead of 480px. `Form` is at most 640px wide so fields don't stretch.
+- **My account** (`account/account.tsx`): a dark green top with the person's name, role and email; below, the person's work beside a 400px settings column (one column on phones, work first).
+  - **Teachers** also get their photo, the state of their page ("Draft", "Under review", "Approved", "Needs changes"), "New course" and their page link in the top; a **"Your way to students"** checklist of 7 steps (email, page details, a lesson, ID, sample, sending, approval) built from `GET /me/teacher-profile` and `GET /me/courses`, with a progress bar, the rejection reason if any, and one "Do it now" button on the next step; it becomes "Your page is live" once approved; and up to six **course blocks** with picture, subject, lessons and state.
+  - Students and admins get their shortcuts in a block. No API change.
+- New texts `account.hello|settings|shortcuts` and `teacherHome.*` in Arabic and English.
+
+**Commands**
+
+```powershell
+docker compose -f docker-compose.dev.yml exec web npx tsc --noEmit
+```
+
+```powershell
+docker compose -f docker-compose.dev.yml exec web npm run lint
+```
+
+**How it was checked:** web type check and lint are clean. In the browser pane: `/ar/account` as an approved teacher and as a new draft teacher (signed up locally as `new.teacher@taleem.test`) at 1440px, `/en/account` at 1440px, and `/ar/account` at 375px with no sideways scrolling (`scrollWidth` = 375); `/ar/account/teacher-page` and `/ar/account/courses` show the wider frame with forms held at 640px.
+
+---
+
+## 2026-12-23 — Step 30: Content removal by admins (E06, part 2)
+
+**Why:** admins had no way to take down a course or lesson that breaks the rules; the `removed` course state existed but only tests could set it. Plan: [plan-e06-content-removal.md](initiative-taleem-v1/plan-e06-content-removal.md); it closes the E06 entry in [deferred work](initiative-taleem-v1/deferred-work.md).
+
+**What changed**
+- **Database:** `courses` and `lessons` get `removal_reason`, `removed_at` and `removed_by`. Migration `content-removal`.
+- **One lesson filter for students:** `studentLesson` (ready and not removed, `src/courses/lesson-filter.ts`) replaces the separate `state = 'ready'` checks in the course page, cards and counts, the player, `/me/learning`, saving progress, the sample-lesson choice and the "keep one ready lesson" rule. `/me/learning/courses/:id` now answers 404 for a course students can't see.
+- **API for admins** (two-step login): `GET /admin/courses/:id` (any state, every lesson), `POST /admin/courses/:id/remove` and `/restore`, `POST /admin/lessons/:id/remove` and `/restore`. A reason (1–500 characters) is required to remove. Each change commits with its `admin_audit` row (`course.removed`, `course.restored`, `lesson.removed`, `lesson.restored`). New error codes: `lesson_removed`, `not_removed`. `GET /admin/teachers/:id` now lists the teacher's courses.
+- **Teacher side:** a removed course refuses edit, publish, unpublish, cover, reorder, new lessons and delete (`409 course_removed`); a removed lesson refuses rename, re-upload and delete (`409 lesson_removed`). `MyCourse` and its lessons carry `removalReason` and `removedAt`.
+- **Emails:** course removed, lesson removed, course restored, lesson restored, in Arabic and English, naming the course or lesson, with the reason and a link to the editor.
+- **Website:** admins on a public course page see "Remove the course" and "Remove the lesson" (loaded in the browser, since the page is cached); `/admin/courses/[id]` removes and restores the course and each lesson and plays lessons; the teacher review page lists the teacher's courses; the teachers list can show approved and rejected pages too. The teacher editor shows the removal with its date and reason, a removed course read-only, and a removed lesson with its reason and no actions. Arabic and English.
+- Choices recorded in [ADR 0017](decisions/0017-content-removal.md).
+
+**Decided by the founder:** admins can restore (a course comes back unpublished); the entry point is the course page; the website's 5-minute course page cache is accepted; the email names the course or lesson.
+
+**Commands**
+
+```powershell
+docker compose -f docker-compose.dev.yml exec api npm run db:generate -- --name=content-removal
+```
+
+```powershell
+docker compose -f docker-compose.dev.yml exec api npm run db:migrate
+```
+
+```powershell
+docker compose -f docker-compose.dev.yml exec api npm run test:e2e
+```
+
+```powershell
+docker compose -f docker-compose.dev.yml exec api npx vitest run --exclude src/media/media-token.spec.ts
+```
+
+```powershell
+docker compose -f docker-compose.dev.yml exec api sh -c "npx tsc --noEmit && npx oxlint src/ test/"
+```
+
+```powershell
+docker compose -f docker-compose.dev.yml exec web sh -c "npx tsc --noEmit && npm run lint"
+```
+
+**Checked**
+- 98 end-to-end tests pass, 7 of them new in `admin-courses.e2e-spec.ts`, one per row of the plan's matrix (remove a course, remove a lesson, no reason, twice, the teacher trying to undo, the teacher's view, a student in the middle of the course, restore a course, restore a lesson, not allowed). `courses.e2e-spec.ts` now removes through the admin route instead of writing to the database. 2 files are skipped as before (conversion and uploading in parts need more services).
+- Unit tests: 14 pass. Types, lint and formatting are clean for the API; types and lint for the website.
+- In the browser, with generated test accounts on the development server: the admin (English, desktop) saw the admin tools on the course page, removed a lesson and then the course with reasons; the course left search, its page and the player (404), `admin_audit` held both rows, and both emails arrived in Mailpit in Arabic. The teacher (Arabic, phone size) saw the removed course read-only with its date and reason, and after the admin restored it, the removed lesson marked with its reason and no actions.
+
+**Not checked in the browser:** the restore buttons and the teachers list switch (tested through the API), and the course page during the 5-minute cache.
+
+**Problems found and fixed**
+- The running dev API had not applied the new migration (it applies them when it starts, and it only reloaded): `npm run db:migrate` fixed it.
+- The website dev server did not see the new `admin/courses/[id]` route until it was restarted (as in Step 29).
+- An English reason inside an Arabic notice put its full stop at the wrong end once it wrapped: the reason now has its own line with its own direction.
+- Prettier, run on the whole API, reformatted three files this step doesn't touch; they were put back.
+- After review (the founder renegotiated the plan: a never-published course returns as a draft, reordering a live course with removed lessons is allowed, play links already given out work until they expire): the course-restored email now says "a draft again" for a draft; a lesson write and a new lesson can no longer land after their course is removed (the lesson write checks the course in its guarded update, the new lesson locks the course row), and a write that loses to a removal answers `lesson_removed` or `course_removed`; lessons of a removed course are no longer offered or accepted as a sample; the lesson remove form keeps its error in view; switching the teachers list starts it afresh; the OpenAPI text, the admin page, the README and ADR 0017 no longer say lessons "stop at once": a play link given out before the removal works until it expires (up to 2 hours). New e2e assertions for reordering both ways, the sample and the draft email.
+
+---
+
+## 2026-12-23 — Step 29: Teacher approval by admins (E06, part 1)
+
+**Why:** only a development command could approve teachers, so no teacher could become visible in production. The founder split E06 and asked for teacher approval first; removing courses is in [deferred work](initiative-taleem-v1/deferred-work.md). Plan: [plan-e06-teacher-approval.md](initiative-taleem-v1/plan-e06-teacher-approval.md).
+
+**What changed**
+- **Database:** `teacher_profiles` gets the ID document (key, type read from the bytes, upload time), the sample lesson, and `reviewed_by`. Migration `teacher-approval`.
+- **Storage:** a fourth, private area `identity` (`R2_BUCKET_IDENTITY`). The media worker never gets it. In development a separate route, `/api/v1/identity-files`, accepts signed uploads and serves signed views.
+- **API for teachers:** upload an ID document (`POST /me/teacher-profile/id-document/uploads`, then `PUT /me/teacher-profile/id-document`), list ready lessons (`GET /me/teacher-profile/sample-lessons`) and choose a sample (`PUT /me/teacher-profile/sample-lesson`). Sending the page now needs both, and both are fixed once it is sent.
+- **API for admins** (two-step login): `GET /admin/teachers` (waiting, oldest first), `GET /admin/teachers/:id`, `POST /admin/teachers/:id/id-document-link` (5 minutes), `POST /admin/teachers/:id/approve` and `/reject` (with a reason). Each decision and each ID view writes an `admin_audit` row; a second decision gets `409 not_pending`. New error codes: `invalid_id_document`, `id_document_too_large`, `invalid_sample_lesson`, `not_pending`.
+- **Emails:** approved, and rejected with the reason and a link to the page, in Arabic and English.
+- **Nightly job:** deletes ID documents 30 days after the decision and 90 days after an upload that was never sent, and unused uploads after a day.
+- **Website:** the teacher's Approval section has the ID upload and the sample choice; the admin page links to "Teachers waiting", with a page per teacher: details, "Open the ID", the sample in the player, approve and reject. Arabic and English.
+- **Removed:** `npm run teacher:review` and `review-teacher.ts`. Tests approve through the admin API (`approve()` in `test/support/people.ts`).
+- Choices recorded in [ADR 0016](decisions/0016-teacher-approval.md).
+
+**Decided by the founder:** the sample is one of the teacher's own lessons; the rejection email includes the reason; ID documents are deleted after 30 and 90 days (to be confirmed by legal advice).
+
+**Commands**
+
+```powershell
+docker compose -f docker-compose.dev.yml exec api npm run db:generate -- --name=teacher-approval
+```
+
+```powershell
+docker compose -f docker-compose.dev.yml exec api npm run test:e2e
+```
+
+```powershell
+docker compose -f docker-compose.dev.yml exec api npx oxlint src/ test/
+```
+
+**Checked**
+- 91 end-to-end tests pass (8 new in `admin-teachers.e2e-spec.ts`, the teacher tests changed to the new rules); 2 files are skipped as before (conversion and uploading in parts need more services). Every row of the plan's matrix has a test, including an expired ID link, a ZIP named `.jpg`, a 12 MB file and the deletion periods.
+- Unit tests: 14 pass, including the new storage test (the identity bucket is private, and the worker's storage has no identity area). `media-token.spec.ts` can't run inside the API container, because `apps/delivery` is not mounted there; unchanged by this step.
+- Types, lint and formatting are clean for the API; types and lint for the website (inside its container).
+- In the browser, with generated test accounts: a teacher (Arabic, phone size) uploaded a generated ID picture, chose a sample lesson and sent the page; the admin (English, desktop) signed in with two steps, opened the ID through its link, played the sample and approved. The teacher and the course then appeared in student search, the approval email arrived in Mailpit in Arabic, and `admin_audit` held the view and the decision.
+
+**Not checked:** a real R2 identity bucket (signed links, CORS, the `incoming/` rule), HEIC from a real iPhone (tested with generated bytes), and the rejection screens in the browser (tested through the API).
+
+**Problems found and fixed**
+- The browser pane blocks the window that "Open the ID" opens; real browsers allow it because it opens on the click. The page also shows the link, so it works either way.
+- The admin page showed the teacher's Arabic bio in an English page with its punctuation at the wrong end: the text now takes its own direction.
+- The website dev server did not see the new admin pages until it was restarted (new folders through the Windows mount).
+- After review: admins can no longer open the ID of a page that was never sent; a malformed list cursor starts from the beginning instead of failing; a new ID document is saved only if the old one is still the one on the page, and the nightly job also deletes files under `documents/` that no page names; the job clears the row before the file, never for a page waiting for a decision, and one failing row no longer stops the run; a decision stands even if its email can't be queued; the sample picker always shows a lesson that can be chosen.
+
+---
+
 ## 2026-12-23 — Step 28: Learning (E04)
 
 **Why:** the founder asked for E04 next, before E06 and E05. A student plays lessons on a weak connection, sees their courses, and continues where they stopped.

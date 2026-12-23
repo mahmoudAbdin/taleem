@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans_Arabic } from "next/font/google";
 import { Suspense } from "react";
 import { Header } from "@/components/header";
+import { Toaster } from "@/components/ui";
 import { getTexts, locales } from "@/i18n";
 import { home } from "@/i18n/home";
 import "../globals.css";
@@ -33,6 +34,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
           <Header lang={lang} brand={t.brand} t={t.common} />
         </Suspense>
         {children}
+        <Toaster />
       </body>
     </html>
   );

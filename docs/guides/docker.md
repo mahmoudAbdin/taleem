@@ -79,7 +79,7 @@ The dev API applies new migrations when it starts. Without Docker: `npm run db:m
 
 ### Uploaded files
 
-The dev stack keeps them in `apps/api/storage/` on your computer (ignored by git). Delete the folder to start again; photos and lessons then disappear from the pages.
+The dev stack keeps them in `apps/api/storage/` on your computer (ignored by git). Teachers' ID documents are in `storage/identity/`, opened only through signed links. Delete the folder to start again; photos and lessons then disappear from the pages.
 
 Lessons are converted by the `worker` service. If a lesson stays on "preparing", look at its log:
 
@@ -89,15 +89,7 @@ docker compose -f docker-compose.dev.yml logs -f worker
 
 ### Approving a teacher
 
-Until the admin page exists (E06), approve or reject a teacher who has sent their page, in development only:
-
-```powershell
-docker compose -f docker-compose.dev.yml exec api npm run teacher:review -- teacher@example.com approve
-```
-
-```powershell
-docker compose -f docker-compose.dev.yml exec api npm run teacher:review -- teacher@example.com reject "The reason, shown to the teacher"
-```
+Teachers upload an ID document and choose a sample lesson on their page, then send it. An admin approves or rejects it on the admin page (`/en/admin/teachers`), after opening the ID and playing the sample. Admins need two-step login. Use only generated pictures as ID documents in development, never real ones.
 
 ### Running tools inside the containers
 
@@ -145,7 +137,8 @@ Copy `.env.example` to `.env` once and fill in its secrets and its Cloudflare R2
 docker compose up --build
 ```
 
-- The media worker uses its own R2 key (`R2_WORKER_…`), limited to the originals and lessons buckets.
+- The media worker uses its own R2 key (`R2_WORKER_…`), limited to the originals and lessons buckets. It never gets the identity bucket.
+- The identity bucket (`R2_BUCKET_IDENTITY`) holds teachers' ID documents: private, no public address, CORS for `PUT` from the website, and a rule that deletes `incoming/` after one day ([ADR 0016](../decisions/0016-teacher-approval.md)).
 - Lessons play through the [delivery Worker](../../apps/delivery/README.md) on Cloudflare. Until it is deployed, lessons upload and convert here but don't play.
 - The web container starts only after the API's health check (`/health`) passes.
 - `migrate` runs before the API starts.

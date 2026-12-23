@@ -123,13 +123,14 @@ Settings, read once at startup:
 | `IMAGES_BASE_URL` | r2 | Public address of the `images` bucket |
 | `R2_BUCKET_ORIGINALS`, `R2_BUCKET_LESSONS`, `R2_BUCKET_IMAGES`, `R2_BUCKET_IDENTITY` | r2 | Bucket names |
 
-Built so far: `originals` and `images` (E02), `lessons` and `MEDIA_*` (E03). The identity bucket comes with E06. The worker reads only the storage settings it needs (`workerEnvSchema` in `env.ts`) and should get its own R2 key, limited to `originals` and `lessons`.
+Built so far: `originals` and `images` (E02), `lessons` and `MEDIA_*` (E03), `identity` (E06). The worker reads only the storage settings it needs (`workerEnvSchema` in `env.ts`) and should get its own R2 key, limited to `originals` and `lessons`.
 
 What the R2 buckets need, set once in Cloudflare:
 
 - `originals`: private. CORS allows `PUT` with the `Content-Type` header from the website's address. A rule deletes files under `incoming/` after one day. Lessons are under `lessons/` and are kept. Unfinished uploads in parts are dropped by R2 after 7 days, its default.
 - `lessons`: private. Only the media worker writes to it, and only the delivery Worker reads it.
 - `images`: public, on its own address (`IMAGES_BASE_URL`).
+- `identity`: private, no public address, never behind the CDN. CORS allows `PUT` with the `Content-Type` header from the website's address. A rule deletes files under `incoming/` after one day. Only the API's key can open it.
 
 Rules:
 
@@ -160,6 +161,8 @@ ID documents are the most sensitive files in Taleem. They exist for one purpose:
 - **Never** in emails, logs, error reports, test data or backups kept longer than the file itself.
 
 Before E06, the same legal advice as in section 10 should cover how long ID documents may or must be kept.
+
+**Built in E06** ([ADR 0016](../decisions/0016-teacher-approval.md)): the file is checked by its first bytes and kept as sent; admins get the link from `POST /admin/teachers/{id}/id-document-link`, and each request writes an `admin_audit` row; a nightly job applies the 30 and 90 days, and deletes unused uploads after a day. The founder chose the 30 and 90 days on 2026-12-23, still to be confirmed by legal advice.
 
 ## 7. Keeping the website and API fast
 
@@ -212,7 +215,7 @@ The CDN carries the media traffic. The API only sees small requests, so one mode
 | E03 | Upload in parts, queue, worker, four versions, lesson states. **Built**, tried on a local stand-in for R2, not on real buckets or real lessons |
 | E03, small | Signed links and a simple player, so free lessons and admin review work. **Built**; the delivery Worker is written but not deployed |
 | E04 | Full player: quality choice, load ahead, resume, playback reports. **Built**, not tried on a real iPhone or a connection in Sudan |
-| E06 | ID document upload, admin viewing with a record of each view, automatic deletion |
+| E06 | ID document upload, admin viewing with a record of each view, automatic deletion. **Built**, not yet tried on a real R2 bucket |
 | Before launch | Load test at 2 times the expected peak; alerts on playback errors, queue wait and API speed |
 | Later | Offline downloads, more qualities, a second worker, database read copies: only when the measurements ask for it |
 

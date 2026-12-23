@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { renderSVG } from "uqr";
-import { Button, ButtonLink, Choice, CodeField, Field, Form, Notice, Panel, Problem, Section } from "@/components/ui";
+import { Icon, type IconName } from "@/components/icons";
+import { Button, Card, Choice, CodeField, EmptyState, Field, Form, Modal, PageHead, Problem, Skeleton, SkeletonRows, toast } from "@/components/ui";
 import type { Dictionary } from "@/i18n";
 import { api, ApiError } from "@/lib/api";
 import { isSignedOut, useLoad, useMe, useRequest } from "@/lib/hooks";
@@ -22,16 +24,26 @@ export function Admin({ lang, t }: PageTexts) {
   useEffect(() => {
     if (away) router.replace(`/${lang}/${away}`);
   }, [away, router, lang]);
+  if (result.state === "ready" && !away) return <AdminHome lang={lang} t={t} />;
   return (
-    <Panel title={t.admin.title}>
-      {result.state === "error" && !away ? (
-        <Problem error={result.error} t={t} retry={reload} />
-      ) : result.state === "ready" && !away ? (
-        <AdminHome lang={lang} t={t} />
-      ) : (
-        <p>{t.common.loading}</p>
-      )}
-    </Panel>
+    <div className="flex flex-col gap-6">
+      <PageHead title={t.admin.title} />
+      {result.state === "error" && !away ? <Problem error={result.error} t={t} retry={reload} /> : <Loading t={t} />}
+    </div>
+  );
+}
+
+function Loading({ t }: { t: Dictionary }) {
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Skeleton className="h-28 rounded-lg" />
+        <Skeleton className="h-28 rounded-lg" />
+      </div>
+      <Card>
+        <SkeletonRows label={t.common.loading} />
+      </Card>
+    </div>
   );
 }
 
@@ -42,67 +54,121 @@ interface Invitation {
 
 function AdminHome({ lang, t }: PageTexts) {
   const { result, reload } = useLoad<{ items: Invitation[] }>("/admin/invitations");
-  const { pending, error, run } = useRequest();
-  const [sent, setSent] = useState(false);
-  if (result.state === "loading") return <p>{t.common.loading}</p>;
-  if (result.state === "error") {
+  const [inviting, setInviting] = useState(false);
+  const a = t.admin;
+  if (result.state === "error" && result.error instanceof ApiError && result.error.code === "mfa_required") {
     // Signed in as an admin, but without the second step yet.
-    if (result.error instanceof ApiError && result.error.code === "mfa_required") return <Setup t={t} onDone={reload} />;
-    return <Problem error={result.error} t={t} retry={reload} />;
+    return (
+      <div className="flex flex-col gap-6">
+        <PageHead title={a.title} />
+        <Setup t={t} onDone={reload} />
+      </div>
+    );
   }
   const format = new Intl.DateTimeFormat(lang === "ar" ? "ar-SD" : "en-GB", { dateStyle: "medium", timeStyle: "short" });
   return (
-    <>
-      <ButtonLink href={`/${lang}/admin/subjects`}>{t.adminSubjects.title}</ButtonLink>
-      <Section title={t.admin.inviteTitle}>
-        {sent && <Notice>{t.admin.invited}</Notice>}
-        <Form
+    <div className="flex flex-col gap-6">
+      <PageHead title={a.title} text={a.homeText} />
+      {result.state === "loading" ? (
+        <Loading t={t} />
+      ) : result.state === "error" ? (
+        <Problem error={result.error} t={t} retry={reload} />
+      ) : (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <LinkCard href={`/${lang}/admin/teachers`} icon="users" title={t.adminTeachers.heading} text={a.teachersText} />
+            <LinkCard href={`/${lang}/admin/subjects`} icon="book" title={t.adminSubjects.title} text={a.subjectsText} />
+          </div>
+          <Card
+            title={a.waiting}
+            actions={
+              <Button icon="plus" onClick={() => setInviting(true)}>
+                {a.inviteTitle}
+              </Button>
+            }
+          >
+            {result.data.items.length === 0 ? (
+              <EmptyState icon="users" title={a.none} text={a.noInvitations} />
+            ) : (
+              <ul className="flex flex-col divide-y divide-line">
+                {result.data.items.map((invitation) => (
+                  <li key={invitation.email} className="flex min-h-16 items-center gap-3 py-3 first:pt-0 last:pb-0">
+                    <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-md bg-surface-soft text-primary">
+                      <Icon name="users" size={20} />
+                    </span>
+                    <span className="min-w-0">
+                      <bdi dir="ltr" className="block font-bold break-all">
+                        {invitation.email}
+                      </bdi>
+                      <span className="block text-small text-muted">
+                        {a.until}: {format.format(new Date(invitation.expiresAt))}
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+          <Plays t={t} />
+        </>
+      )}
+      <Modal open={inviting} onClose={() => setInviting(false)} title={a.inviteTitle} closeLabel={t.common.close}>
+        <Invite
+          lang={lang}
           t={t}
-          submit={t.admin.inviteSubmit}
-          pending={pending}
-          error={error}
-          onSubmit={(values, form) => {
-            setSent(false);
-            return run(async () => {
-              await api("POST", "/admin/invitations", values);
-              form.reset();
-              setSent(true);
-              reload();
-            });
+          onDone={() => {
+            setInviting(false);
+            toast(a.invited);
+            reload();
           }}
-        >
-          <Field t={t} name="email" type="email" label={t.fields.email} autoComplete="off" />
-          <Choice
-            legend={t.account.language}
-            name="locale"
-            value={lang}
-            options={[
-              ["ar", "العربية"],
-              ["en", "English"],
-            ]}
-          />
-        </Form>
-      </Section>
-      <Plays t={t} />
-      <Section title={t.admin.waiting}>
-        {result.data.items.length === 0 ? (
-          <p>{t.admin.none}</p>
-        ) : (
-          <ul className="flex flex-col gap-3">
-            {result.data.items.map((invitation) => (
-              <li key={invitation.email}>
-                <bdi dir="ltr" className="block font-bold break-all">
-                  {invitation.email}
-                </bdi>
-                <span className="text-small text-muted">
-                  {t.admin.until}: {format.format(new Date(invitation.expiresAt))}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
-    </>
+        />
+      </Modal>
+    </div>
+  );
+}
+
+/** A card that is a link (DESIGN.md §4 Card): the whole card opens the screen. */
+function LinkCard({ href, icon, title, text }: { href: string; icon: IconName; title: string; text: string }) {
+  return (
+    <Link href={href} className="group flex items-center gap-4 rounded-lg border border-line bg-surface p-4 transition-colors hover:border-primary sm:p-5">
+      <span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-md bg-surface-soft text-primary">
+        <Icon name={icon} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-title font-bold text-primary underline-offset-4 group-hover:underline">{title}</span>
+        <span className="block text-small text-muted">{text}</span>
+      </span>
+      <Icon name="forward" className="text-muted rtl:-scale-x-100" />
+    </Link>
+  );
+}
+
+function Invite({ lang, t, onDone }: PageTexts & { onDone: () => void }) {
+  const { pending, error, run } = useRequest();
+  return (
+    <Form
+      t={t}
+      submit={t.admin.inviteSubmit}
+      pending={pending}
+      error={error}
+      onSubmit={(values) =>
+        run(async () => {
+          await api("POST", "/admin/invitations", values);
+          onDone();
+        })
+      }
+    >
+      <Field t={t} name="email" type="email" label={t.fields.email} autoComplete="off" />
+      <Choice
+        legend={t.admin.inviteLanguage}
+        name="locale"
+        value={lang}
+        options={[
+          ["ar", "العربية"],
+          ["en", "English"],
+        ]}
+      />
+    </Form>
   );
 }
 
@@ -111,13 +177,16 @@ function Plays({ t }: { t: Dictionary }) {
   const { result, reload } = useLoad<{ plays: number; fast: number; slow: number }>("/admin/play-reports");
   const percent = (part: number, all: number) => String(Math.round((part / all) * 1000) / 10);
   return (
-    <Section title={t.admin.playsTitle}>
+    <Card title={t.admin.playsTitle}>
       {result.state === "loading" ? (
-        <p>{t.common.loading}</p>
+        <div role="status" aria-label={t.common.loading} className="flex flex-col gap-2">
+          <Skeleton className="h-4 w-3/4" />
+          <Skeleton className="h-4 w-1/2" />
+        </div>
       ) : result.state === "error" ? (
         <Problem error={result.error} t={t} retry={reload} />
       ) : result.data.plays === 0 ? (
-        <p>{t.admin.playsNone}</p>
+        <p className="text-muted">{t.admin.playsNone}</p>
       ) : (
         <p>
           {t.admin.plays
@@ -126,7 +195,7 @@ function Plays({ t }: { t: Dictionary }) {
             .replace("{fast}", percent(result.data.fast, result.data.plays))}
         </p>
       )}
-    </Section>
+    </Card>
   );
 }
 
@@ -136,22 +205,30 @@ function Setup({ t, onDone }: { t: Dictionary; onDone: () => void }) {
   const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
   if (recoveryCodes) {
     return (
-      <Section title={t.admin.recoveryTitle}>
+      <Card title={t.admin.recoveryTitle}>
         <p>{t.admin.recoveryText}</p>
-        <ul dir="ltr" className="grid grid-cols-2 gap-2 text-center text-label font-bold">
+        <ul dir="ltr" className="grid max-w-[640px] grid-cols-2 gap-2 text-center text-label font-bold">
           {recoveryCodes.map((code) => (
             <li key={code} className="rounded-sm bg-surface-soft p-2">
               {code}
             </li>
           ))}
         </ul>
-        <Button onClick={onDone}>{t.admin.recoverySaved}</Button>
-      </Section>
+        <Button
+          className="self-start"
+          onClick={() => {
+            toast(t.admin.secondStepOn);
+            onDone();
+          }}
+        >
+          {t.admin.recoverySaved}
+        </Button>
+      </Card>
     );
   }
   return (
-    <Section title={t.admin.setupTitle}>
-      <p>{t.admin.setupText}</p>
+    <Card title={t.admin.setupTitle}>
+      <p className="max-w-[65ch]">{t.admin.setupText}</p>
       {app ? (
         <>
           {/* The picture is made here, in the browser: the secret goes to no other service. */}
@@ -160,7 +237,7 @@ function Setup({ t, onDone }: { t: Dictionary; onDone: () => void }) {
             alt=""
             width={220}
             height={220}
-            className="self-center"
+            className="self-center rounded-md border border-line bg-surface sm:self-start"
             src={`data:image/svg+xml,${encodeURIComponent(renderSVG(app.uri))}`}
           />
           <p>
@@ -184,11 +261,11 @@ function Setup({ t, onDone }: { t: Dictionary; onDone: () => void }) {
       ) : (
         <>
           {error !== null && <Problem error={error} t={t} retry={onDone} />}
-          <Button disabled={pending} onClick={() => run(async () => setApp(await api("POST", "/auth/second-step/setup")))}>
-            {t.admin.setupStart}
+          <Button className="self-start" disabled={pending} onClick={() => run(async () => setApp(await api("POST", "/auth/second-step/setup")))}>
+            {pending ? t.common.loading : t.admin.setupStart}
           </Button>
         </>
       )}
-    </Section>
+    </Card>
   );
 }

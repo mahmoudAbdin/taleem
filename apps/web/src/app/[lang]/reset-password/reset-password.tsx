@@ -13,7 +13,7 @@ export function ResetPassword({ lang, t }: PageTexts) {
   if (done) {
     return (
       <EntryPage lang={lang} t={t} title={t.reset.title}>
-        <Notice>{t.reset.done}</Notice>
+        <Notice kind="success">{t.reset.done}</Notice>
         <ButtonLink href={`/${lang}/sign-in`}>{t.common.signIn}</ButtonLink>
       </EntryPage>
     );
