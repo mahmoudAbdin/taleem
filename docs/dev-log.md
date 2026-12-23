@@ -4,6 +4,32 @@ Every step taken on Taleem, newest first. Each entry says **what** was done, **w
 
 ---
 
+## 2026-12-23 — Step 31: Full-width pages and a teacher home on "My account"
+
+**Why:** the founder found the teacher's account page poor and too narrow (a 480px column in the middle of a wide screen), and asked for every page to use the full screen and fit small screens.
+
+**What changed**
+- **Design rules** ([DESIGN.md](branding/DESIGN.md)): every page fills the width up to 1160px with 20px margins on phones and 24px from 1024px; no narrow columns on wide screens; phone first, columns become one column on phones; forms at most 640px and text about 65 characters a line inside wide pages. The old "account and admin pages: one column at most 480px" rule is replaced, and the new "My account", "teacher's way to students" and "courses on the teacher's home" patterns are written down.
+- **`Panel`** (`apps/web/src/components/ui.tsx`), used by every account and admin page, now uses the shared `pageWidth` (1160px) instead of 480px. `Form` is at most 640px wide so fields don't stretch.
+- **My account** (`account/account.tsx`): a dark green top with the person's name, role and email; below, the person's work beside a 400px settings column (one column on phones, work first).
+  - **Teachers** also get their photo, the state of their page ("Draft", "Under review", "Approved", "Needs changes"), "New course" and their page link in the top; a **"Your way to students"** checklist of 7 steps (email, page details, a lesson, ID, sample, sending, approval) built from `GET /me/teacher-profile` and `GET /me/courses`, with a progress bar, the rejection reason if any, and one "Do it now" button on the next step; it becomes "Your page is live" once approved; and up to six **course blocks** with picture, subject, lessons and state.
+  - Students and admins get their shortcuts in a block. No API change.
+- New texts `account.hello|settings|shortcuts` and `teacherHome.*` in Arabic and English.
+
+**Commands**
+
+```powershell
+docker compose -f docker-compose.dev.yml exec web npx tsc --noEmit
+```
+
+```powershell
+docker compose -f docker-compose.dev.yml exec web npm run lint
+```
+
+**How it was checked:** web type check and lint are clean. In the browser pane: `/ar/account` as an approved teacher and as a new draft teacher (signed up locally as `new.teacher@taleem.test`) at 1440px, `/en/account` at 1440px, and `/ar/account` at 375px with no sideways scrolling (`scrollWidth` = 375); `/ar/account/teacher-page` and `/ar/account/courses` show the wider frame with forms held at 640px.
+
+---
+
 ## 2026-12-23 — Step 30: Content removal by admins (E06, part 2)
 
 **Why:** admins had no way to take down a course or lesson that breaks the rules; the `removed` course state existed but only tests could set it. Plan: [plan-e06-content-removal.md](initiative-taleem-v1/plan-e06-content-removal.md); it closes the E06 entry in [deferred work](initiative-taleem-v1/deferred-work.md).

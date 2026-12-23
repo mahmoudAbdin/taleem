@@ -74,10 +74,13 @@ export function OtherWay({ question, href, label }: { question: string; href: st
   );
 }
 
-/** One column at phone width, the shape of the account and admin pages. */
+/** The content width of every page (DESIGN.md): the full screen up to 1160px, 20px margins on phones, 24px from 1024px. */
+export const pageWidth = "mx-auto w-full max-w-[1160px] px-5 lg:px-6";
+
+/** The shape of the account and admin pages: the full content width, one column that fits any screen. */
 export function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <main className="mx-auto w-full max-w-[480px] flex-1 px-5 py-8">
+    <main className={`${pageWidth} flex-1 py-8 lg:py-10`}>
       <h1 className="mb-5 text-heading font-bold text-primary">{title}</h1>
       <div className="flex flex-col gap-5">{children}</div>
     </main>
@@ -126,7 +129,8 @@ export function Form({
     <form
       method="post"
       noValidate
-      className="flex flex-col gap-5"
+      // Fields stay a readable width on wide pages, and fill the screen on phones.
+      className="flex w-full max-w-[640px] flex-col gap-5"
       onSubmit={(event) => {
         event.preventDefault();
         const form = event.currentTarget;

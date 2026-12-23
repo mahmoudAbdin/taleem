@@ -77,7 +77,12 @@ IBM Plex Sans Arabic for Arabic and English, in two weights only (400 and 700), 
 
 ## Layout & Spacing
 
-Arabic is right-to-left and designed first; English mirrors it. Content is at most 1160px wide with 24px side margins (20px on phones). Every screen works at phone width.
+Arabic is right-to-left and designed first; English mirrors it.
+
+- **Every page uses the full screen** (changed by the founder on 2026-12-23): page content fills the width up to 1160px, centred, with 20px side margins on phones and 24px from 1024px (`pageWidth` in `apps/web/src/components/ui.tsx`). No page is a narrow column on a wide screen.
+- **Responsive, phone first:** every screen fits a 375px phone without sideways scrolling. Several columns on wide screens become one column on phones, in reading order: the main work first, settings after.
+- **Readable inside wide pages:** forms are at most 640px wide, and running text at most about 65 characters a line, so fields and paragraphs don't stretch across the screen.
+- Coloured areas (dark green tops, scenery) run edge to edge; their content uses the same 1160px width.
 
 ## Elevation & Depth
 
@@ -97,8 +102,11 @@ Flat. Separate areas with colour and thin lines, not shadows.
 - **Error under a field:** an alert drawing and bold red text.
 - **Messages:** a flat block with a 4px bar at the reading start: green on `surface-soft` for information, red on white for errors.
 - **Choice between two options:** two large tappable blocks; the picked one has a thicker green border, `surface-soft` background and bold text. Student or teacher also has a line drawing and one line of explanation.
-- **Entry pages** (sign up, log in, verify, new password): no top bar. The logo stands above the form on white, with the language link opposite, in one column at most 480px wide. From 1024px a dark green half stands beside it with a short promise and the scenery; phones show a strip of scenery at the bottom.
-- **Account and admin pages:** one column at most 480px wide, also on desktop, with forms in white blocks.
+- **Entry pages** (sign up, log in, verify, new password): no top bar, and the screen is split in two. The logo stands above the form on white, with the language link opposite, the form at most 480px wide in its half. From 1024px a dark green half stands beside it with a short promise and the scenery; phones show the form full width and a strip of scenery at the bottom.
+- **Account and admin pages:** the full page width, with forms and lists in white blocks. Wide screens may use columns; phones get one column.
+- **My account:** a dark green top across the page with the person's name, role and email (for teachers also the photo, the state of their page, "New course" in gold and their page link). Below, from 1024px, two columns: the person's work on the wide side and account settings in a 400px column; on phones the work comes first.
+- **Teacher's way to students:** a white block listing each step to approval (email, page, a lesson, ID, sample, sending, approval) with a green progress bar and "3 of 7 done" in words. Done steps show a green check, the next step is bold with one "Do it now" button. Once approved, it becomes one line: "Your page is live".
+- **Courses on the teacher's home:** up to six course blocks in a grid (three columns on wide screens, two on tablets, one on phones), each with picture, title, subject, lessons and a state label: green "published", soft green "draft", red outline "removed".
 - **Teacher photo:** a square with 4px corners, 72px in lists and 144px on the teacher's page. Without a photo: the first letter of the name on gold.
 - **Course picture:** 16 by 9. Without a picture: the subject's drawing in green on soft green.
 - **Course in a list:** a white block with the picture on top, then title, subject, teacher and number of lessons. The whole block is the link, as for teachers.
