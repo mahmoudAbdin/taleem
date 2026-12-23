@@ -20,3 +20,4 @@ The founder found the website hard to follow: every task either opened a new pag
 - A task in a modal has no address of its own; that is why long tasks stay pages.
 - Next.js keeps a page alive behind the next one, so after creating a course the modal closes itself shortly after the course page opens.
 - New short tasks (admin decisions, renaming a lesson) can move into modals the same way.
+- **Exception, asked by the founder the same day:** the teacher page editor, though long, opens in a wide modal (`wide`, 840px) from My account, so teachers never leave their home. Its page `/account/teacher-page` stays for direct links; both use `TeacherPageParts`. Signed-in devices also moved into a modal, to keep the settings column short.

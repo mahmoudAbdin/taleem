@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { Dictionary, Locale } from "@/i18n";
+import { useMe } from "@/lib/hooks";
 import { Logo } from "./logo";
 
 const look = "flex min-h-12 items-center px-2 text-label underline-offset-4 hover:underline";
@@ -21,10 +22,13 @@ export function LanguageLink({ lang, t }: { lang: Locale; t: Dictionary["common"
   );
 }
 
-/** On the start page it also links to the page's parts and to login. */
+/** On the start page it also links to the page's parts. Signed-in people get "My account", others "Sign in". */
 export function Header({ lang, brand, t }: { lang: Locale; brand: string; t: Dictionary["common"] }) {
   const path = usePagePath();
+  // Pages are cached for everybody, so only the browser can tell who is signed in.
+  const me = useMe();
   if (entryPages.includes(path)) return null;
+  const signedIn = me.result.state === "ready";
   const start = path === "" || path === "/";
   const account = path.startsWith("/account");
   return (
@@ -55,8 +59,12 @@ export function Header({ lang, brand, t }: { lang: Locale; brand: string; t: Dic
             {t.courses}
           </Link>
           {!account && (
-            <Link href={`/${lang}/${start ? "sign-in" : "account"}`} className={look}>
-              {start ? t.signIn : t.account}
+            // Kept in place but unseen until the answer comes, so nothing jumps.
+            <Link
+              href={`/${lang}/${signedIn ? "account" : "sign-in"}`}
+              className={`${look} ${me.result.state === "loading" ? "invisible" : ""}`}
+            >
+              {signedIn ? t.account : t.signIn}
             </Link>
           )}
           <LanguageLink lang={lang} t={t} />

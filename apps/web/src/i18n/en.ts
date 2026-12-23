@@ -106,6 +106,8 @@ export const en: Dictionary = {
     security: 'Sign-in and security',
     password: 'Password',
     change: 'Change',
+    manage: 'Manage',
+    devicesText: 'Where your account is signed in',
     devices: 'Signed-in devices',
     thisDevice: 'This device',
     lastUsed: 'Last used',

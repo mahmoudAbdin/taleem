@@ -30,6 +30,18 @@ interface PartProps {
 }
 
 export function TeacherPageEditor({ lang, t }: PageTexts) {
+  return (
+    <Panel title={t.teacherPage.title}>
+      <TeacherPageParts lang={lang} t={t} />
+    </Panel>
+  );
+}
+
+/**
+ * Everything a teacher edits about their page. Used by the page itself, and by the modal that
+ * "Edit my page" opens on My account (`inModal`: no links back, they are already there).
+ */
+export function TeacherPageParts({ lang, t, inModal = false }: PageTexts & { inModal?: boolean }) {
   const router = useRouter();
   const mine = useLoad<MyTeacherProfile>(PATH);
   const subjects = useLoad<{ items: Subject[] }>("/subjects");
@@ -40,28 +52,19 @@ export function TeacherPageEditor({ lang, t }: PageTexts) {
     if (signedOut) router.replace(`/${lang}/sign-in`);
   }, [signedOut, router, lang]);
 
-  const title = t.teacherPage.title;
   if (result.state === "error" && !signedOut) {
     const student = result.error instanceof ApiError && result.error.status === 403;
-    return (
-      <Panel title={title}>
-        {student ? <Notice>{t.teacherPage.onlyTeachers}</Notice> : <Problem error={result.error} t={t} retry={mine.reload} />}
-      </Panel>
-    );
+    return student ? <Notice>{t.teacherPage.onlyTeachers}</Notice> : <Problem error={result.error} t={t} retry={mine.reload} />;
   }
   if (subjects.result.state === "error") {
-    return (
-      <Panel title={title}>
-        <Problem error={subjects.result.error} t={t} retry={subjects.reload} />
-      </Panel>
-    );
+    return <Problem error={subjects.result.error} t={t} retry={subjects.reload} />;
   }
-  if (result.state !== "ready" || subjects.result.state !== "ready") return <Panel title={title}>{t.common.loading}</Panel>;
+  if (result.state !== "ready" || subjects.result.state !== "ready") return <p>{t.common.loading}</p>;
 
   const profile = result.data;
   const { status, rejectionReason } = profile;
   return (
-    <Panel title={title}>
+    <>
       <Notice kind={status === "rejected" ? "error" : "info"}>
         {t.teacherPage.status[status]}
         {rejectionReason && (
@@ -70,7 +73,7 @@ export function TeacherPageEditor({ lang, t }: PageTexts) {
           </span>
         )}
       </Notice>
-      {status === "approved" && <ButtonLink href={`/${lang}/teachers/${profile.id}`}>{t.teacherPage.view}</ButtonLink>}
+      {status === "approved" && !inModal && <ButtonLink href={`/${lang}/teachers/${profile.id}`}>{t.teacherPage.view}</ButtonLink>}
       <Photo t={t} profile={profile} onSaved={mine.set} />
       <Details
         lang={lang}
@@ -81,11 +84,15 @@ export function TeacherPageEditor({ lang, t }: PageTexts) {
         onSaved={mine.set}
       />
       {(status === "draft" || status === "rejected") && <Approval lang={lang} t={t} profile={profile} changed={changed} onSaved={mine.set} />}
-      <ButtonLink look="quiet" href={`/${lang}/account/courses`}>
-        {t.account.courses}
-      </ButtonLink>
-      <TextLink href={`/${lang}/account`}>{t.common.account}</TextLink>
-    </Panel>
+      {!inModal && (
+        <>
+          <ButtonLink look="quiet" href={`/${lang}/account/courses`}>
+            {t.account.courses}
+          </ButtonLink>
+          <TextLink href={`/${lang}/account`}>{t.common.account}</TextLink>
+        </>
+      )}
+    </>
   );
 }
 

@@ -104,6 +104,8 @@ export const ar = {
     security: 'الدخول والأمان',
     password: 'كلمة المرور',
     change: 'تغيير',
+    manage: 'إدارة',
+    devicesText: 'الأجهزة التي سجّلت الدخول منها',
     devices: 'الأجهزة المسجّلة',
     thisDevice: 'هذا الجهاز',
     lastUsed: 'آخر استخدام',

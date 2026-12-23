@@ -4,12 +4,12 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/icons";
 import { TeacherPhoto } from "@/components/teacher";
-import { Button, ButtonLink, Choice, Field, Form, Modal, Notice, Panel, Problem, Section, pageWidth as wide } from "@/components/ui";
-import type { Dictionary } from "@/i18n";
+import { Button, ButtonLink, Field, Form, Modal, Notice, Panel, Problem, Section, pageWidth as wide } from "@/components/ui";
 import { api, errorText, type MyCourseCard, type MyTeacherProfile, type TeacherStatus, type User } from "@/lib/api";
 import { isSignedOut, openFresh, useLoad, useMe, useRequest } from "@/lib/hooks";
 import type { PageTexts } from "@/lib/page-props";
 import { CourseTile, NewCourseButton } from "./courses/my-courses";
+import { TeacherPageParts } from "./teacher-page/editor";
 
 export function Account({ lang, t }: PageTexts) {
   const router = useRouter();
@@ -31,8 +31,9 @@ export function Account({ lang, t }: PageTexts) {
   const { user } = result.data;
   const settings = (
     <>
-      <Profile t={t} user={user} onSaved={(saved) => set({ user: saved })} />
+      <Profile lang={lang} t={t} user={user} onSaved={(saved) => set({ user: saved })} />
       <Security
+        lang={lang}
         t={t}
         user={user}
         onEmailChanged={(changed) => {
@@ -40,7 +41,6 @@ export function Account({ lang, t }: PageTexts) {
           router.push(`/${lang}/verify-email`);
         }}
       />
-      <Devices lang={lang} t={t} />
       {signOut.error !== null && <Notice kind="error">{errorText(signOut.error, t.errors)}</Notice>}
       <Button
         look="quiet"
@@ -166,6 +166,8 @@ function TeacherHome({ lang, t, user, settings }: UserProps & { settings: React.
   const mine = useLoad<MyTeacherProfile>("/me/teacher-profile");
   const courses = useLoad<CoursePage>("/me/courses");
   const profile = mine.result.state === "ready" ? mine.result.data : null;
+  const [editing, setEditing] = useState(false);
+  const edit = () => setEditing(true);
   const h = t.teacherHome;
   const top = (
     <Top
@@ -176,13 +178,12 @@ function TeacherHome({ lang, t, user, settings }: UserProps & { settings: React.
       badge={profile && <span className={`rounded-sm px-2 py-0.5 text-small font-bold ${badgeLook[profile.status]}`}>{h.badge[profile.status]}</span>}
     >
       <NewCourseButton lang={lang} t={t} look="onDark" />
-      {profile?.status === "approved" ? (
+      <Button look="quietOnDark" onClick={edit}>
+        {h.editPage}
+      </Button>
+      {profile?.status === "approved" && (
         <ButtonLink look="quietOnDark" href={`/${lang}/teachers/${profile.id}`}>
           {t.teacherPage.view}
-        </ButtonLink>
-      ) : (
-        <ButtonLink look="quietOnDark" href={`/${lang}/account/teacher-page`}>
-          {h.editPage}
         </ButtonLink>
       )}
     </Top>
@@ -190,15 +191,28 @@ function TeacherHome({ lang, t, user, settings }: UserProps & { settings: React.
   const main = (
     <>
       {mine.result.state === "error" && <Problem error={mine.result.error} t={t} retry={mine.reload} />}
-      {profile && <Steps lang={lang} t={t} user={user} profile={profile} courses={courses.result.state === "ready" ? courses.result.data.items : []} />}
+      {profile && <Steps lang={lang} t={t} user={user} profile={profile} courses={courses.result.state === "ready" ? courses.result.data.items : []} onEdit={edit} />}
       <Courses lang={lang} t={t} result={courses.result} retry={courses.reload} />
+      <Modal
+        open={editing}
+        wide
+        title={t.teacherPage.title}
+        closeLabel={t.common.close}
+        onClose={() => {
+          setEditing(false);
+          // The steps and the state on top follow what was saved in the modal.
+          mine.reload();
+        }}
+      >
+        <TeacherPageParts lang={lang} t={t} inModal />
+      </Modal>
     </>
   );
   return <Layout lang={lang} t={t} user={user} top={top} main={main} settings={settings} />;
 }
 
 /** What is left before students can see the teacher, each step with the place to do it. */
-function Steps({ lang, t, user, profile, courses }: UserProps & { profile: MyTeacherProfile; courses: MyCourseCard[] }) {
+function Steps({ lang, t, user, profile, courses, onEdit }: UserProps & { profile: MyTeacherProfile; courses: MyCourseCard[]; onEdit: () => void }) {
   const h = t.teacherHome;
   if (profile.status === "approved") {
     return (
@@ -212,16 +226,17 @@ function Steps({ lang, t, user, profile, courses }: UserProps & { profile: MyTea
             <p className="text-muted">{h.liveText}</p>
           </div>
         </div>
-        <ButtonLink look="quiet" href={`/${lang}/account/teacher-page`} className="shrink-0">
+        <Button look="quiet" onClick={onEdit} className="shrink-0">
           {h.editPage}
-        </ButtonLink>
+        </Button>
       </section>
     );
   }
-  const page = `/${lang}/account/teacher-page`;
+  // Steps done in the teacher page open it in the modal; the others go to their page.
+  const page = null;
   const sent = profile.status === "pending";
   const lacks = (part: MyTeacherProfile["missing"][number]) => profile.missing.includes(part);
-  const steps: { label: string; done: boolean; href: string }[] = [
+  const steps: { label: string; done: boolean; href: string | null }[] = [
     { label: h.step.email, done: user.emailVerified, href: `/${lang}/verify-email` },
     { label: h.step.page, done: sent || !(lacks("bio") || lacks("yearsExperience") || lacks("subjects")), href: page },
     { label: h.step.lesson, done: sent || profile.sampleLesson !== null || courses.some((course) => course.lessons > 0), href: `/${lang}/account/courses` },
@@ -269,9 +284,15 @@ function Steps({ lang, t, user, profile, courses }: UserProps & { profile: MyTea
               {step.label}
             </span>
             {index === next && !sent && (
-              <ButtonLink href={step.href} className="shrink-0">
-                {h.go}
-              </ButtonLink>
+              step.href ? (
+                <ButtonLink href={step.href} className="shrink-0">
+                  {h.go}
+                </ButtonLink>
+              ) : (
+                <Button onClick={onEdit} className="shrink-0">
+                  {h.go}
+                </Button>
+              )
             )}
           </li>
         ))}
@@ -321,7 +342,8 @@ function Courses({ lang, t, result, retry }: PageTexts & { result: ReturnType<ty
   );
 }
 
-function Profile({ t, user, onSaved }: { t: Dictionary; user: User; onSaved: (user: User) => void }) {
+/** Emails follow the language the person uses Taleem in: saving here sets it to this page's language. */
+function Profile({ lang, t, user, onSaved }: PageTexts & { user: User; onSaved: (user: User) => void }) {
   const { pending, error, run } = useRequest();
   const [saved, setSaved] = useState(false);
   return (
@@ -331,25 +353,16 @@ function Profile({ t, user, onSaved }: { t: Dictionary; user: User; onSaved: (us
         submit={t.common.save}
         pending={pending}
         error={error}
-        onSubmit={({ name, locale, share }) => {
+        onSubmit={({ name, share }) => {
           setSaved(false);
           return run(async () => {
             const shareProfileViews = user.role === "student" ? share === "on" : undefined;
-            onSaved((await api<{ user: User }>("PATCH", "/me", { name, locale, shareProfileViews })).user);
+            onSaved((await api<{ user: User }>("PATCH", "/me", { name, locale: lang, shareProfileViews })).user);
             setSaved(true);
           });
         }}
       >
         <Field t={t} name="name" label={t.fields.name} defaultValue={user.name} autoComplete="name" minLength={2} maxLength={80} />
-        <Choice
-          legend={t.account.language}
-          name="locale"
-          value={user.locale}
-          options={[
-            ["ar", "العربية"],
-            ["en", "English"],
-          ]}
-        />
         {user.role === "student" && (
           <div>
             <label className="flex min-h-12 items-center gap-3 text-label">
@@ -366,8 +379,8 @@ function Profile({ t, user, onSaved }: { t: Dictionary; user: User; onSaved: (us
 }
 
 /** Email and password, each a line with its "Change" button; the change itself happens in a modal. */
-function Security({ t, user, onEmailChanged }: { t: Dictionary; user: User; onEmailChanged: (user: User) => void }) {
-  const [open, setOpen] = useState<"email" | "password" | null>(null);
+function Security({ lang, t, user, onEmailChanged }: PageTexts & { user: User; onEmailChanged: (user: User) => void }) {
+  const [open, setOpen] = useState<"email" | "password" | "devices" | null>(null);
   const [passwordChanged, setPasswordChanged] = useState(false);
   const email = useRequest();
   const password = useRequest();
@@ -389,7 +402,7 @@ function Security({ t, user, onEmailChanged }: { t: Dictionary; user: User; onEm
             {t.account.change}
           </Button>
         </div>
-        <div className="flex items-center justify-between gap-3 pt-3">
+        <div className="flex items-center justify-between gap-3 py-3">
           <div>
             <dt className="text-small text-muted">{t.account.password}</dt>
             <dd aria-hidden="true">••••••••••</dd>
@@ -398,7 +411,19 @@ function Security({ t, user, onEmailChanged }: { t: Dictionary; user: User; onEm
             {t.account.change}
           </Button>
         </div>
+        <div className="flex items-center justify-between gap-3 pt-3">
+          <div>
+            <dt className="text-small text-muted">{t.account.devices}</dt>
+            <dd>{t.account.devicesText}</dd>
+          </div>
+          <Button look="quiet" onClick={() => setOpen("devices")} aria-label={t.account.devices}>
+            {t.account.manage}
+          </Button>
+        </div>
       </dl>
+      <Modal open={open === "devices"} onClose={close} title={t.account.devices} closeLabel={t.common.close}>
+        <Devices lang={lang} t={t} />
+      </Modal>
       <Modal open={open === "email"} onClose={close} title={t.account.changeEmail} closeLabel={t.common.close}>
         <Form
           t={t}
@@ -477,7 +502,7 @@ function Devices({ lang, t }: PageTexts) {
     });
   const format = new Intl.DateTimeFormat(lang === "ar" ? "ar-SD" : "en-GB", { dateStyle: "medium", timeStyle: "short" });
   return (
-    <Section title={t.account.devices}>
+    <div className="flex flex-col gap-4">
       {result.state === "loading" && <p>{t.common.loading}</p>}
       {result.state === "error" && <Problem error={result.error} t={t} retry={reload} />}
       {result.state === "ready" && (
@@ -507,6 +532,6 @@ function Devices({ lang, t }: PageTexts) {
           )}
         </>
       )}
-    </Section>
+    </div>
   );
 }

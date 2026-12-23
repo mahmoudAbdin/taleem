@@ -92,8 +92,23 @@ export function Panel({ title, children }: { title: string; children: ReactNode 
  * The browser's own dialog: it keeps the keyboard inside, closes with Escape and returns focus.
  * A centred white block on wide screens, a sheet from the bottom on phones.
  * Its content exists only while open, so every opening starts with an empty form.
+ * `wide`: for an editor made of several white blocks (840px, on the light background so the blocks show).
  */
-export function Modal({ open, onClose, title, closeLabel, children }: { open: boolean; onClose: () => void; title: string; closeLabel: string; children: ReactNode }) {
+export function Modal({
+  open,
+  onClose,
+  title,
+  closeLabel,
+  wide = false,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  closeLabel: string;
+  wide?: boolean;
+  children: ReactNode;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
   useEffect(() => {
@@ -108,7 +123,9 @@ export function Modal({ open, onClose, title, closeLabel, children }: { open: bo
       onClose={onClose}
       // A press on the dimmed area around the block closes it.
       onClick={(event) => event.target === event.currentTarget && onClose()}
-      className="modal m-auto max-h-[90dvh] text-start w-[calc(100%-40px)] max-w-[560px] overflow-y-auto rounded-md bg-surface p-0 text-ink backdrop:bg-ink/60 max-sm:mb-0 max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none"
+      className={`modal m-auto max-h-[90dvh] text-start w-[calc(100%-40px)] overflow-y-auto rounded-md p-0 text-ink backdrop:bg-ink/60 max-sm:mb-0 max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none ${
+        wide ? "max-w-[840px] bg-background" : "max-w-[560px] bg-surface"
+      }`}
     >
       {open && (
         <>

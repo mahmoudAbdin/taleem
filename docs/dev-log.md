@@ -4,6 +4,31 @@ Every step taken on Taleem, newest first. Each entry says **what** was done, **w
 
 ---
 
+## 2026-12-23 — Step 33: Top bar knows who is signed in; simpler account settings; teacher page in a modal
+
+**Why:** the founder, signed in, clicked the logo and the start page offered "Log in". They also asked to drop the email language choice, to open "Edit my page" as a modal, and to move signed-in devices out of the way.
+
+**What changed**
+- **Top bar** (`components/header.tsx`): it asks `GET /me` in the browser and shows "My account" to signed-in people and "Log in" to others, on every page. Before, the start page always said "Log in" and other pages always said "My account". The link is hidden (not removed) until the answer, so nothing jumps.
+- **Profile:** only the name (and the students' visit switch). Saving sends the page's language as `locale`, so emails follow the language the person uses Taleem in. (The admin page's own language choice is unchanged.)
+- **Sign-in and security:** a third line, "Signed-in devices", with "Manage", which opens the device list in a modal. The separate devices block is gone.
+- **Edit my page:** on My account, "Edit my page" (top, the "page is live" block, and the "Do it now" of steps done on the teacher page) opens the editor in a new wide modal (`Modal wide`, 840px on the light background). `TeacherPageParts` is shared by the modal and the `/account/teacher-page` page. Closing the modal reloads the teacher's profile, so the steps and the state on top follow what was saved.
+- [DESIGN.md](branding/DESIGN.md) and [ADR 0018](decisions/0018-modals-for-short-tasks.md) record these; texts `account.manage|devicesText` in Arabic and English.
+
+**Commands**
+
+```powershell
+docker compose -f docker-compose.dev.yml exec web npx tsc --noEmit
+```
+
+```powershell
+docker compose -f docker-compose.dev.yml exec web npm run lint
+```
+
+**How it was checked:** type check clean; lint found an unused import, removed, then clean. In the browser pane, signed in as the local test teacher: the start page's top bar shows "حسابي"; My account has no language choice; "تعديل صفحتي" opens the editor in the wide modal and Escape closes it; "إدارة" opens the device list in a modal. The signed-out case was not opened in the browser.
+
+---
+
 ## 2026-12-23 — Step 32: Modals, and a clearer "My courses"
 
 **Why:** the founder found the pages hard to follow and navigate: every task opened a new page or a form inside the page. They asked for modals for small tasks and a courses screen with a grid or list and "New course" as a button at the top that opens a popup.
