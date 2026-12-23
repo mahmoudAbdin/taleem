@@ -5,7 +5,7 @@ import { AdminTeachers } from "./teachers";
 type Props = PageProps<"/[lang]/admin/teachers">;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return { title: (await getTexts(params)).t.adminTeachers.title };
+  return { title: (await getTexts(params)).t.adminTeachers.heading };
 }
 
 export default async function Page({ params }: Props) {

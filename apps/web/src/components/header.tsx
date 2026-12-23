@@ -32,7 +32,8 @@ export function Header({ lang, brand, t }: { lang: Locale; brand: string; t: Dic
   if (entryPages.includes(path)) return null;
   const signedIn = me.result.state === "ready";
   const start = path === "" || path === "/";
-  const account = path.startsWith("/account");
+  // Inside the app shell its side menu or tabs already lead around, so the button would repeat it.
+  const account = path.startsWith("/account") || path.startsWith("/admin");
   // The section the page belongs to is bold, and said to screen readers.
   const current = (section: string) => (path === section || path.startsWith(`${section}/`) ? "page" : undefined);
   return (

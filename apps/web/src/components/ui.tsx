@@ -10,17 +10,15 @@ import { Logo } from "./logo";
 import { Scenery } from "./scenery";
 import { useReady } from "@/lib/hooks";
 
-/** Button looks (DESIGN.md §4 Buttons). `quiet` and `quietOnDark` are the older names of `secondary` and `onDarkSecondary`. */
+/** Button looks (DESIGN.md §4 Buttons). */
 const buttonLooks = {
   primary: "bg-primary text-on-primary hover:bg-ink",
   secondary: "border border-line bg-surface text-primary hover:border-primary hover:bg-surface-soft",
-  quiet: "border border-line bg-surface text-primary hover:border-primary hover:bg-surface-soft",
   ghost: "text-primary hover:bg-surface-soft",
   danger: "bg-error text-on-primary hover:bg-ink",
   dangerGhost: "text-error hover:bg-error-soft",
   onDark: "bg-accent text-ink hover:bg-on-primary",
   onDarkSecondary: "border border-on-primary text-on-primary hover:bg-on-primary hover:text-primary",
-  quietOnDark: "border border-on-primary text-on-primary hover:bg-on-primary hover:text-primary",
 };
 export type ButtonLook = keyof typeof buttonLooks;
 const buttonSizes = { md: "min-h-12 px-5", sm: "min-h-10 px-4" };

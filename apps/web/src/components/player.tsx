@@ -93,7 +93,7 @@ export function Player({ t, lesson, teacher, from = 0, autoplay = false, onSaved
     return (
       <div className="flex flex-col items-start gap-3">
         <Notice kind="error">{text}</Notice>
-        <Button look="quiet" onClick={() => void load()}>
+        <Button look="secondary" onClick={() => void load()}>
           {t.common.retry}
         </Button>
       </div>
@@ -145,7 +145,7 @@ export function Player({ t, lesson, teacher, from = 0, autoplay = false, onSaved
         <div role="status" className="flex flex-col items-start gap-3">
           <Notice>{t.player.slow}</Notice>
           {version !== "audio" && (
-            <Button look="quiet" onClick={() => choose("audio")}>
+            <Button look="secondary" onClick={() => choose("audio")}>
               {t.player.soundOnly}
             </Button>
           )}
@@ -173,10 +173,10 @@ export function Player({ t, lesson, teacher, from = 0, autoplay = false, onSaved
         </p>
       )}
       <div className="grid grid-cols-2 gap-2">
-        <Button look="quiet" onClick={() => jump(-SKIP)}>
+        <Button look="secondary" onClick={() => jump(-SKIP)}>
           {t.player.back}
         </Button>
-        <Button look="quiet" onClick={() => jump(SKIP)}>
+        <Button look="secondary" onClick={() => jump(SKIP)}>
           {t.player.forward}
         </Button>
       </div>

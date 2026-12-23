@@ -33,7 +33,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
                 <ButtonLink look="onDark" href={signUp}>
                   {h.startStudent}
                 </ButtonLink>
-                <ButtonLink look="quietOnDark" href={teach}>
+                <ButtonLink look="onDarkSecondary" href={teach}>
                   {h.startTeacher}
                 </ButtonLink>
               </div>

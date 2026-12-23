@@ -127,7 +127,7 @@ Content fills the screen up to **1160px**, centred, with 20px side margins on ph
 
 ### Top bar
 
-Dark green, 64px, sticky. Logo at the reading start; at the end: Teachers, Courses, then **"My account" for signed-in people or "Log in" for others** (asked in the browser, since pages are cached; the link keeps its place unseen until the answer), then the other language. Entry pages (sign up, log in, verify, new password) have no top bar.
+Dark green, 64px, sticky. Logo at the reading start; at the end: Teachers, Courses, then **"My account" for signed-in people or "Log in" for others** (asked in the browser, since pages are cached; the link keeps its place unseen until the answer), then the other language. Inside the app shell (`/account`, `/admin`) the "My account" button is left out, since the shell already leads around. Entry pages (sign up, log in, verify, new password) have no top bar.
 
 ### App shell (signed-in screens)
 
@@ -135,7 +135,7 @@ Dark green, 64px, sticky. Logo at the reading start; at the end: Teachers, Cours
 
 - **From 1024px:** a 248px white side navigation at the reading start (right in Arabic), sticky under the top bar. At its top the person's initial, name and role; then the items; "Log out" at the bottom.
 - **Below 1024px:** the same items as a row of tabs under the top bar that scrolls sideways, the marked one scrolled into view. Log out is in Settings.
-- **Items:** a drawing and a word each. The current item has a `surface-soft` fill, bold `primary` text and a 3px `primary` bar at its reading start.
+- **Items:** a drawing and a word each. The current item has a `surface-soft` fill, bold `primary` text and a 3px `primary` bar at its reading start. A screen reached from an item keeps that item marked: an admin course (reached from a teacher) marks Teachers.
 
 | Role | Items |
 |---|---|
@@ -293,6 +293,7 @@ What each screen is made of. Anything not listed follows §3–§5.
 | Search courses / teachers | Dark green top with title, search field and subject filter (one row of subject blocks with drawings, swipe on phones; the picked one dark green); results as a grid of cards; "More". |
 | A course (`/courses/:id`) | Dark green top with picture, title, teacher, subject and counts; lessons as rows (drawing, number, title, kind and length, "Free" badge); a free lesson opens its player in a modal; "stopped at 12:30" or a check with "Finished" for students. Admins also see "Remove" actions. |
 | A teacher (`/teachers/:id`) | Dark green top with the 144px photo, name, subjects, experience and school; the bio in a card; their courses as a grid of cards. |
+| Not found (any unknown address) | Under the top bar, a centred card with a drawing, the title and one sentence in both languages, and a primary button home. Every address no page answers comes here, never the framework's own page. |
 
 ### Entry
 

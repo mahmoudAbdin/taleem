@@ -4,6 +4,44 @@ Every step taken on Taleem, newest first. Each entry says **what** was done, **w
 
 ---
 
+## 2026-12-23 — Step 35: Design guide checked on every screen
+
+**Why:** the founder asked to make sure design guide v2 is applied to the whole system.
+
+**How it was checked**
+- **Code search** for old patterns: browser `confirm` pop-ups, up/down buttons, colours or shadows written by hand, a `<main>` inside the app shell, and old button names. Two old button names were still used: `quiet` in the player and `quietOnDark` on the start page.
+- **Every screen opened in the browser pane**, signed in as each role:
+  - **Admin** (two-step code made from the local test key): home, teachers, a teacher review, an admin course, subjects; also subjects at 375px.
+  - **Student:** home, My learning, playing a free lesson in the public course popup, then the "continue learning" card.
+  - **Teacher:** My teacher page.
+  - **Signed in or out:** the start page, sign-up, log-in, verify email, the public course and teacher pages, and an unknown address.
+
+**What was fixed**
+- **Not found:** an unknown address such as `/ar/nothing-here` showed Next.js's black default 404. A catch-all route (`app/[lang]/[...missing]/page.tsx`) now sends such addresses to Taleem's own screen, under the top bar. The dev server prints an "instant" notice for it, which is expected for a page whose job is to say "not found".
+- **Side menu:** on an admin course screen it marked "Home". A menu item can now also cover related pages, so Teachers stays marked there.
+- **Top bar:** it showed "My account" on admin pages but not on account pages. It is now left out across the whole app shell.
+- **Tab titles:** the Teachers list and the teacher review said "Teachers waiting for approval"; they now say "Teachers".
+- **Button names:** the old `quiet` and `quietOnDark` names were replaced and removed from `ui.tsx`.
+- **[DESIGN.md](branding/DESIGN.md):** now records the top bar inside the shell, which menu item stays marked, and the not-found screen.
+
+**Commands**
+
+```powershell
+docker compose -f docker-compose.dev.yml restart web
+```
+
+```powershell
+docker compose -f docker-compose.dev.yml exec web npx tsc --noEmit
+```
+
+```powershell
+docker compose -f docker-compose.dev.yml exec web npm run lint
+```
+
+**Result:** type check and lint clean, every screen matches the guide, and no page scrolls sideways at 375px. In the dev database the local test student's email was marked verified, because its first email code had expired.
+
+---
+
 ## 2026-12-23 — Step 34: Design system v2 and every screen rebuilt to it
 
 **Why:** the founder found the old design guide hard to follow and the screens hard to use. On the course screen the details sat on the page, "Add lesson" was unclear, each lesson had separate play and edit buttons, and lessons were reordered with up and down buttons. They asked for one new way of designing, applied to every screen.

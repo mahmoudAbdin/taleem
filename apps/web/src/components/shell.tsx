@@ -9,7 +9,8 @@ import { isSignedOut, openFresh, useMe, useRequest } from "@/lib/hooks";
 import { Icon, type IconName } from "./icons";
 import { pageWidth, Skeleton } from "./ui";
 
-type Item = [path: string, label: string, icon: IconName];
+/** `also`: other pages this item is current for, such as a course reached from Teachers. */
+type Item = [path: string, label: string, icon: IconName, also?: string[]];
 
 function items(role: User["role"], n: Dictionary["nav"]): Item[] {
   if (role === "teacher")
@@ -22,7 +23,7 @@ function items(role: User["role"], n: Dictionary["nav"]): Item[] {
   if (role === "admin")
     return [
       ["/admin", n.home, "home"],
-      ["/admin/teachers", n.teachers, "users"],
+      ["/admin/teachers", n.teachers, "users", ["/admin/courses"]],
       ["/admin/subjects", n.subjects, "book"],
       ["/account/settings", n.settings, "settings"],
     ];
@@ -55,7 +56,10 @@ export function AppShell({ lang, t, children }: { lang: Locale; t: Dictionary; c
   const user = me.result.state === "ready" ? me.result.data.user : null;
   const links = user ? items(user.role, t.nav) : [];
   // The longest matching item is the current one ("/account/courses" over "/account").
-  const current = links.reduce<string | null>((best, [href]) => ((path === href || path.startsWith(`${href}/`)) && href.length > (best?.length ?? 0) ? href : best), null);
+  const under = (base: string) => path === base || path.startsWith(`${base}/`);
+  const current =
+    links.find(([, , , also]) => also?.some(under))?.[0] ??
+    links.reduce<string | null>((best, [href]) => (under(href) && href.length > (best?.length ?? 0) ? href : best), null);
 
   return (
     <>
